@@ -1,0 +1,8 @@
+{
+	"command": "HandshakeOnConnect",
+	"id": 123,
+	"timestamp": "2026-08-25T20:28:54.123Z",
+	"params": {
+		"processName": "ExampleProcess"
+	}
+}

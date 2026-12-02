@@ -1,0 +1,9 @@
+{
+    "command": "Login",
+    "id": 301,
+    "timestamp": "2024-06-06T12:00:00.000Z",
+    "params": {
+        "userId": "Administrator",
+        "password": "987654"
+    }
+}

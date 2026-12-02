@@ -1,0 +1,26 @@
+[Unit]
+Description=Embedded Linux Bluetooth Qt/QML Application
+# Ensure the app starts only after the network, D-Bus system bus, and BlueZ daemon are ready
+After=network.target dbus.service bluetooth.service
+Requires=dbus.service bluetooth.service
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/usr/bin
+
+# Environment configuration variables for embedded UI rendering
+# Adjust platform plugins based on your graphics stack (e.g., eglfs, wayland, or vnc)
+Environment=QT_QPA_PLATFORM=eglfs
+Environment=QT_LOGGING_RULES=*.debug=true
+
+# Launch target path
+ExecStart=/usr/bin/EmbeddedBluetoothConsole
+
+# Restart configuration policy if the application crashes unexpectedly
+Restart=on-failure
+RestartSec=5
+
+[Install]
+# Tie into the standard multi-user operational environment tier
+WantedBy=multi-user.target

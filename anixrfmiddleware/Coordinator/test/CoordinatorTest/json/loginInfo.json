@@ -1,0 +1,10 @@
+[
+    {
+        "userId": "Administrator",
+        "password": "000000"
+    },
+    {
+        "userId": "Factory",
+        "password": "123456"
+    }
+]

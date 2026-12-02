@@ -1,0 +1,3 @@
+echo '! U1 setvar "device.languages" "zpl"' > /dev/rfcomm0
+echo '! U1 do "device.reset" ""' > /dev/rfcomm0
+

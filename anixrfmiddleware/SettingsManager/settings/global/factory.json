@@ -1,0 +1,14 @@
+{
+    "global": {
+        "methodId": "geoChem",
+        "system": {
+            "localization": {
+                "language": "EN",
+                "timeZone": "EST"
+            },
+            "login": {
+                "autoLogin": true
+            }
+        }
+    }
+}

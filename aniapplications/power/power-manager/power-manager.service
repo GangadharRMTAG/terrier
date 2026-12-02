@@ -1,0 +1,12 @@
+[Unit]
+Description=Evident Power Manager
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/power-manager
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
