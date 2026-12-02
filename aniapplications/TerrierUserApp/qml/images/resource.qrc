@@ -1,0 +1,18 @@
+<!--!
+  @file qml/images/resource.qrc
+  @brief Registers the application image resources.
+-->
+<RCC>
+    <qresource prefix="/">
+        <file>img.png</file>
+        <file>img1.png</file>
+        <file>img2.png</file>
+        <file>icon_PeriodicTable.png</file>
+        <file>icon_Application.png</file>
+        <file>img7.png</file>
+        <file>img6.png</file>
+        <file>img5.png</file>
+        <file>img4.png</file>
+        <file>img3.png</file>
+    </qresource>
+</RCC>

@@ -1,0 +1,11 @@
+<!--!
+  @file qml/fonts/fonts.qrc
+  @brief Registers the application font resources.
+-->
+<RCC>
+    <qresource prefix="/">
+        <file>NotoMono-Regular.ttf</file>
+        <file>Awesome_6_Pro_Regular.otf</file>
+        <file>NotoSans-Regular.ttf</file>
+    </qresource>
+</RCC>
