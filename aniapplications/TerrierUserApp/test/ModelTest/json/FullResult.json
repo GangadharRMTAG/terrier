@@ -1,0 +1,23 @@
+{
+    "testId": 42,
+    "header": "Alloy Plus",
+    "subHeader": "SS 316",
+    "dateSubHeader": "2026-12-02 10:15:30 TID 42",
+    "table": [
+        { "element": "Fe", "concentration": 68.25, "error": 0.12 },
+        { "element": "Cr", "concentration": 17.1, "error": 0.08 },
+        { "element": "Ni", "concentration": 11.9, "error": 0.07 }
+    ],
+    "chartData": [0, 12, 345, 6789, 4294967295],
+    "testInfo": [
+        { "label": "Operator", "info": "admin" },
+        { "label": "Lot", "info": "A-17" }
+    ],
+    "gradeMatch": [
+        { "gradeName": "316", "matchNumber": 0.4 },
+        { "gradeName": "316L", "matchNumber": 1.2 }
+    ],
+    "testErrorInfo": "No Error",
+    "userFactorName": "UF-Steel",
+    "gradeMatchMessage": "Good match"
+}

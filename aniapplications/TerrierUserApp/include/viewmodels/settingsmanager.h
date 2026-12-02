@@ -9,7 +9,6 @@
 #define SETTINGSMANAGER_H
 
 #include <QHash>
-#include <QJsonObject>
 #include <QObject>
 #include <QtQml/qqmlregistration.h>
 #include <QVariant>
@@ -280,11 +279,6 @@ public:
 
 signals:
     /**
-     * @brief Emitted when a generic settings group changes.
-     * @param key Key of the changed group.
-     */
-    void settingsChanged(const QString &key);
-    /**
      * @brief Emitted when beamConfiguration changes.
      */
     void beamConfigurationChanged();
@@ -378,27 +372,6 @@ signals:
     void trampLibrariesChanged();
 
 private:
-    /**
-     * @brief Splits a dot-separated path into its components.
-     * @param path Dot-separated path.
-     * @return Path components (empty components skipped).
-     */
-    static QStringList parts(const QString &path);
-    /**
-     * @brief Walks @p parts from @p node through objects and arrays.
-     * @param node Starting JSON value.
-     * @param parts Path components (numeric parts index arrays).
-     * @return The value found, or an undefined QJsonValue.
-     */
-    static QJsonValue readPath(QJsonValue node, const QStringList &parts);
-    /**
-     * @brief Writes @p value at @p parts below @p node, creating missing containers.
-     * @param node JSON value to modify in place.
-     * @param parts Path components (numeric parts index arrays).
-     * @param value Value to write.
-     */
-    static void writePath(QJsonValue &node, const QStringList &parts, const QJsonValue &value);
-    QHash<QString, QJsonObject> m_data;  ///< Generic settings groups by key.
     QVariantMap m_beamConfiguration;  ///< Beam configuration.
     QVariantMap m_notesSettings;  ///< Notes settings.
     QStringList m_notesTemplateList;  ///< Notes template names.

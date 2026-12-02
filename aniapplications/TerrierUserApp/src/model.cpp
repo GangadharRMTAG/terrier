@@ -1,12 +1,78 @@
 /**
  * @file      src/model.cpp
  * @brief     Implementation of the Model class.
- * @details   Implements the Model getters, setters, and property change notifications.
+ * @details   Implements the Model getters, setters, property change notifications
+ *            and JSON (de)serialization.
  * @author    Gangadhar Thalange
  * @copyright Copyright (c) 2026 Wabtec Corporation. All rights reserved.
  */
 
 #include "../include/model.h"
+
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonParseError>
+#include <QJsonValue>
+
+namespace {
+
+/**
+ * @brief Returns true if @p value is absent (undefined or null).
+ */
+bool isAbsent(const QJsonValue &value)
+{
+    return value.isUndefined() || value.isNull();
+}
+
+/**
+ * @brief Returns true if @p value is absent or a string.
+ */
+bool isOptionalString(const QJsonValue &value)
+{
+    return isAbsent(value) || value.isString();
+}
+
+/**
+ * @brief Returns true if @p value is absent or an array whose elements are all objects.
+ */
+bool isOptionalObjectArray(const QJsonValue &value)
+{
+    if (isAbsent(value))
+        return true;
+    if (!value.isArray())
+        return false;
+    for (const QJsonValue &element : value.toArray()) {
+        if (!element.isObject())
+            return false;
+    }
+    return true;
+}
+
+/**
+ * @brief Returns true if @p value is absent or an array of non-negative numbers.
+ */
+bool isOptionalCountArray(const QJsonValue &value)
+{
+    if (isAbsent(value))
+        return true;
+    if (!value.isArray())
+        return false;
+    for (const QJsonValue &element : value.toArray()) {
+        if (!element.isDouble() || element.toDouble() < 0)
+            return false;
+    }
+    return true;
+}
+
+/**
+ * @brief Returns true if @p value is absent or an array.
+ */
+bool isOptionalArray(const QJsonValue &value)
+{
+    return isAbsent(value) || value.isArray();
+}
+
+} // namespace
 
 /**
  * @brief Creates an empty result entry.
@@ -223,4 +289,107 @@ void Model::setGradeMatchMessage(const QString &newGradeMatchMessage)
         return;
     m_gradeMatchMessage = newGradeMatchMessage;
     emit gradeMatchMessageChanged();
+}
+
+/**
+ * @brief Fills every property from a JSON object (missing keys reset to defaults).
+ */
+bool Model::fromJsonObject(const QJsonObject &jsonObject)
+{
+    const QJsonValue testIdValue = jsonObject.value(QStringLiteral("testId"));
+    const QJsonValue headerValue = jsonObject.value(QStringLiteral("header"));
+    const QJsonValue subHeaderValue = jsonObject.value(QStringLiteral("subHeader"));
+    const QJsonValue dateSubHeaderValue = jsonObject.value(QStringLiteral("dateSubHeader"));
+    const QJsonValue tableValue = jsonObject.value(QStringLiteral("table"));
+    const QJsonValue chartDataValue = jsonObject.value(QStringLiteral("chartData"));
+    const QJsonValue testInfoValue = jsonObject.value(QStringLiteral("testInfo"));
+    const QJsonValue gradeMatchValue = jsonObject.value(QStringLiteral("gradeMatch"));
+    const QJsonValue testErrorInfoValue = jsonObject.value(QStringLiteral("testErrorInfo"));
+    const QJsonValue userFactorNameValue = jsonObject.value(QStringLiteral("userFactorName"));
+    const QJsonValue gradeMatchMessageValue = jsonObject.value(QStringLiteral("gradeMatchMessage"));
+
+    // Validate everything first so a bad document leaves the object untouched.
+    if (!(isAbsent(testIdValue) || testIdValue.isDouble())
+        || !isOptionalString(headerValue)
+        || !isOptionalString(subHeaderValue)
+        || !isOptionalString(dateSubHeaderValue)
+        || !isOptionalObjectArray(tableValue)
+        || !isOptionalCountArray(chartDataValue)
+        || !isOptionalArray(testInfoValue)
+        || !isOptionalArray(gradeMatchValue)
+        || !isOptionalString(testErrorInfoValue)
+        || !isOptionalString(userFactorNameValue)
+        || !isOptionalString(gradeMatchMessageValue)) {
+        return false;
+    }
+
+    QList<QVariantMap> table;
+    for (const QJsonValue &row : tableValue.toArray())
+        table.append(row.toObject().toVariantMap());
+
+    QList<quint32> chartData;
+    for (const QJsonValue &sample : chartDataValue.toArray())
+        chartData.append(static_cast<quint32>(sample.toInteger()));
+
+    setTestId(testIdValue.toInt(-1));
+    setHeader(headerValue.toString());
+    setSubHeader(subHeaderValue.toString());
+    setDateSubHeader(dateSubHeaderValue.toString());
+    setTable(table);
+    setChartData(chartData);
+    setTestInfo(testInfoValue.toArray().toVariantList());
+    setGradeMatch(gradeMatchValue.toArray().toVariantList());
+    setTestErrorInfo(testErrorInfoValue.toString());
+    setUserFactorName(userFactorNameValue.toString());
+    setGradeMatchMessage(gradeMatchMessageValue.toString());
+    return true;
+}
+
+/**
+ * @brief Parses a JSON string and fills every property from it.
+ */
+bool Model::fromJson(const QString &json)
+{
+    QJsonParseError parseError;
+    const QJsonDocument document = QJsonDocument::fromJson(json.toUtf8(), &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isObject())
+        return false;
+
+    return fromJsonObject(document.object());
+}
+
+/**
+ * @brief Serializes every property into a JSON object keyed by property name.
+ */
+QJsonObject Model::toJsonObject() const
+{
+    QJsonArray table;
+    for (const QVariantMap &row : m_table)
+        table.append(QJsonObject::fromVariantMap(row));
+
+    QJsonArray chartData;
+    for (quint32 sample : m_chartData)
+        chartData.append(static_cast<qint64>(sample));
+
+    QJsonObject object;
+    object.insert(QStringLiteral("testId"), m_testId);
+    object.insert(QStringLiteral("header"), m_header);
+    object.insert(QStringLiteral("subHeader"), m_subHeader);
+    object.insert(QStringLiteral("dateSubHeader"), m_dateSubHeader);
+    object.insert(QStringLiteral("table"), table);
+    object.insert(QStringLiteral("chartData"), chartData);
+    object.insert(QStringLiteral("testInfo"), QJsonArray::fromVariantList(m_testInfo));
+    object.insert(QStringLiteral("gradeMatch"), QJsonArray::fromVariantList(m_gradeMatch));
+    object.insert(QStringLiteral("testErrorInfo"), m_testErrorInfo);
+    object.insert(QStringLiteral("userFactorName"), m_userFactorName);
+    object.insert(QStringLiteral("gradeMatchMessage"), m_gradeMatchMessage);
+    return object;
+}
+
+/**
+ * @brief Serializes every property into compact JSON text.
+ */
+QString Model::toJson() const
+{
+    return QString::fromUtf8(QJsonDocument(toJsonObject()).toJson(QJsonDocument::Compact));
 }

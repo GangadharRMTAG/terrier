@@ -235,26 +235,15 @@ void RemoteAnalysisManager::applySortMetadata(const QJsonObject &snapshot)
 
 /**
  * @brief Creates a Model from a snapshot result object.
+ * @details Uses Model::fromJsonObject(). An object with wrongly typed keys still
+ * yields an (empty) Model so the result list stays aligned with the snapshot.
  */
 Model *RemoteAnalysisManager::createModelFromJson(const QJsonObject &source)
 {
     auto *result = new Model(this);
-    result->setTestId(source.value(QStringLiteral("testId")).toInt(-1));
-    result->setHeader(source.value(QStringLiteral("header")).toString());
-    result->setSubHeader(source.value(QStringLiteral("subHeader")).toString());
-    result->setDateSubHeader(source.value(QStringLiteral("dateSubHeader")).toString());
-
-    QList<QVariantMap> table;
-    for (const QJsonValue &row : source.value(QStringLiteral("table")).toArray())
-        table.append(row.toObject().toVariantMap());
-    result->setTable(table);
-
-    QList<quint32> chartData;
-    for (const QJsonValue &sample : source.value(QStringLiteral("chartData")).toArray())
-        chartData.append(static_cast<quint32>(sample.toInteger()));
-    result->setChartData(chartData);
-
-    result->setTestInfo(source.value(QStringLiteral("testInfo")).toArray().toVariantList());
+    if (!result->fromJsonObject(source))
+        qWarning() << "createModelFromJson: result object has invalid field types:"
+                   << QJsonDocument(source).toJson(QJsonDocument::Compact);
     return result;
 }
 

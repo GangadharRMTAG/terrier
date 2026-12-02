@@ -7,8 +7,6 @@
 
 #include "include/viewmodels/settingsmanager.h"
 
-#include <QJsonArray>
-
 /**
  * @brief Creates an empty settings manager.
  */
@@ -16,15 +14,6 @@ SettingsManager::SettingsManager(QObject *parent)
     : QObject(parent)
 {
 }
-
-/**
- * @brief Splits a dot-separated path into its components.
- */
-QStringList SettingsManager::parts(const QString &path)
-{
-    return path.split(QLatin1Char('.'), Qt::SkipEmptyParts);
-}
-
 
 /**
  * @brief Returns the beam configuration (beam times, method options, test end condition).
@@ -43,79 +32,6 @@ void SettingsManager::setBeamConfiguration(const QVariantMap &settings)
         return;
     m_beamConfiguration = settings;
     emit beamConfigurationChanged();
-}
-
-
-/**
- * @brief Walks
- */
-QJsonValue SettingsManager::readPath(QJsonValue node, const QStringList &parts)
-{
-    for (const QString &part : parts) {
-        bool ok = false;
-        const int index = part.toInt(&ok);
-        if (ok && node.isArray()) {
-            const QJsonArray arr = node.toArray();
-            if (index < 0 || index >= arr.size())
-                return QJsonValue(QJsonValue::Undefined);
-            node = arr.at(index);
-        } else if (node.isObject()) {
-            const QJsonObject obj = node.toObject();
-            if (!obj.contains(part))
-                return QJsonValue(QJsonValue::Undefined);
-            node = obj.value(part);
-        } else {
-            return QJsonValue(QJsonValue::Undefined);
-        }
-    }
-    return node;
-}
-
-/**
- * @brief Writes
- */
-void SettingsManager::writePath(QJsonValue &node, const QStringList &parts, const QJsonValue &value)
-{
-    if (parts.isEmpty()) {
-        node = value;
-        return;
-    }
-
-    const QString head = parts.first();
-    const QStringList rest = parts.mid(1);
-    bool asIndex = false;
-    const int index = head.toInt(&asIndex);
-
-    if (asIndex) {
-        QJsonArray arr = node.toArray();
-        while (arr.size() <= index)
-            arr.append(QJsonObject());
-        if (rest.isEmpty()) {
-            arr.replace(index, value);
-        } else {
-            QJsonValue child = arr.at(index);
-            writePath(child, rest, value);
-            arr.replace(index, child);
-        }
-        node = arr;
-        return;
-    }
-
-    QJsonObject obj = node.toObject();
-    if (rest.isEmpty()) {
-        obj.insert(head, value);
-        node = obj;
-        return;
-    }
-
-    bool nextIndex = false;
-    rest.first().toInt(&nextIndex);
-    QJsonValue child = obj.contains(head)
-                           ? obj.value(head)
-                           : (nextIndex ? QJsonValue(QJsonArray()) : QJsonValue(QJsonObject()));
-    writePath(child, rest, value);
-    obj.insert(head, child);
-    node = obj;
 }
 
 /**
@@ -169,12 +85,11 @@ QVariant SettingsManager::activeNotesTemplate(const QString &templateName) const
  */
 void SettingsManager::setNotesTemplateList(const QStringList &list)
 {
-    if (m_notesTemplateList != list) {
-        m_notesTemplateList = list;
-        if (list.isEmpty())
-            m_notesTemplates.clear();
-    }
-
+    if (m_notesTemplateList == list)
+        return;
+    m_notesTemplateList = list;
+    if (list.isEmpty())
+        m_notesTemplates.clear();
     emit notesTemplateListChanged();
 }
 
@@ -195,6 +110,8 @@ void SettingsManager::setNotesTemplate(const QString &templateName, const QVaria
  */
 void SettingsManager::setPdfTemplateList(const QStringList &list)
 {
+    if (m_pdfTemplateList == list)
+        return;
     m_pdfTemplateList = list;
     emit pdfTemplateListChanged();
 }
@@ -307,6 +224,8 @@ QStringList SettingsManager::exportTemplateList() const
  */
 void SettingsManager::setExportTemplateList(const QStringList &newExportTemplateList)
 {
+    if (m_exportTemplateList == newExportTemplateList)
+        return;
     m_exportTemplateList = newExportTemplateList;
     emit exportTemplateListChanged();
 }
@@ -365,6 +284,8 @@ QVariantMap SettingsManager::sampleRegionTable() const
  */
 void SettingsManager::setSampleRegionTable(const QVariantMap &newSampleRegionTable)
 {
+    if (m_sampleRegionTable == newSampleRegionTable)
+        return;
     m_sampleRegionTable = newSampleRegionTable;
     emit sampleRegionTableChanged();
 }
