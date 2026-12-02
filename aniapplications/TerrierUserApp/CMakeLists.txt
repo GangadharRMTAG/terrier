@@ -153,6 +153,15 @@ set_target_properties(TerrierApplication PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
 
+# ---------------------------------------------------------------------------
+# Unit tests (QTest) - host builds only. Run with: ctest -C <config>
+# ---------------------------------------------------------------------------
+option(TERRIER_BUILD_TESTS "Build the TerrierUserApp unit tests" ON)
+if(TERRIER_BUILD_TESTS AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
+    enable_testing()
+    add_subdirectory(test)
+endif()
+
 # Linux (non-Android) install rules only
 if(NOT ANDROID)
     install(TARGETS TerrierApplication

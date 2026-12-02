@@ -11,6 +11,7 @@
 #define MODEL_H
 
 #include <QObject>
+#include <QJsonObject>
 #include <QList>
 #include <QVariant>
 #include <QVariantMap>
@@ -171,6 +172,32 @@ public:
      * @param newGradeMatchMessage New grade match message.
      */
     void setGradeMatchMessage(const QString &newGradeMatchMessage);
+
+    /**
+     * @brief Fills every property from a JSON object.
+     * @details Each property is read from the key of the same name. A missing key
+     * resets the property to its default (-1 for testId, empty otherwise). If any
+     * present key has the wrong JSON type, nothing is changed and @c false is returned.
+     * @param jsonObject Object whose keys match the property names.
+     * @return @c true if all present keys had the expected type.
+     */
+    bool fromJsonObject(const QJsonObject &jsonObject);
+    /**
+     * @brief Parses a JSON string and fills every property from it.
+     * @param json JSON text containing one object (see fromJsonObject()).
+     * @return @c true if the text is a valid JSON object and fromJsonObject() succeeded.
+     */
+    bool fromJson(const QString &json);
+    /**
+     * @brief Serializes every property into a JSON object keyed by property name.
+     * @return JSON object representing this result.
+     */
+    QJsonObject toJsonObject() const;
+    /**
+     * @brief Serializes every property into compact JSON text.
+     * @return JSON text representing this result.
+     */
+    QString toJson() const;
 
 signals:
     /**

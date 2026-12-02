@@ -648,7 +648,7 @@ private:
     static QList<int> extractTestIds(const QJsonObject &params);
 
     /**
-     * @brief Creates a Model from a snapshot result object.
+     * @brief Creates a Model from a snapshot result object via Model::fromJsonObject().
      * @param source Result object.
      * @return New Model (caller takes ownership).
      */
