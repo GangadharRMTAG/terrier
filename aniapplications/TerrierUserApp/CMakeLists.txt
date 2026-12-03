@@ -121,6 +121,8 @@ set(TERRIER_QML_FILES
     qml/Pages/UserFactorPage.qml
     qml/Singletons/ActionDefinitions.qml
     qml/Singletons/Styles.qml
+    # Generated from design/tokens/figma-tokens.json by script/generate_tokens.py
+    qml/Tokens/DesignTokens.qml
 )
 
 foreach(qml_file IN LISTS TERRIER_QML_FILES)

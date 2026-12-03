@@ -202,3 +202,38 @@ The project builds with CMake only:
 The runtime WebSocket endpoint is currently configured in `QWebSocketClient` as
 `ws://192.168.31.71:7860`.
 
+## 8. Design tokens (Figma)
+
+Colours, spacing, corner radii and the type scale come from the variables in
+the "Terrier UI" Figma file (key `i9y2mSe81ovnN0QclwNxsG`):
+
+```text
+Figma variables ──export-tokens.js──► design/tokens/figma-tokens.json
+                ──generate_tokens.py──► qml/Tokens/DesignTokens.qml ──► Styles.tokens
+```
+
+| Figma collection      | Content                              | QML example                          |
+|-----------------------|--------------------------------------|--------------------------------------|
+| `Theme`               | Semantic colours, Light / Dark modes | `Styles.tokens.contentBase`          |
+| `Tokens-XRF-Specific` | Tolerance bar, pass/fail text        | `Styles.tokens.toleranceBarRedFill`  |
+| `Measurements`        | `spacing/`, `radius/`, `font/`       | `Styles.tokens.spacingMd`, `fontSizeTextSm` |
+| `Colors (EvC)`        | Primitive palette                    | Not exposed; semantic tokens resolve to it |
+
+Names are the Figma path in camelCase (`fill/accent/subtle` → `fillAccentSubtle`).
+Colour tokens switch with `Styles.theme.changeMode()`, which sets
+`Styles.tokens.dark`. Measurements are design-size pixels; wrap them in
+`Styles.theme.scaleWidth()` / `scaleHeight()` like other sizes.
+
+To update after a design change:
+
+1. Run `script/figma/export-tokens.js` against the Figma file, either through
+   the Figma MCP server's `use_figma` tool or as a Figma development plugin. It
+   is read-only.
+2. Save the returned object as `design/tokens/figma-tokens.json`.
+3. Run `python script/generate_tokens.py`, then review the diff.
+   `python script/generate_tokens.py --check` fails when the QML file is stale.
+
+`DesignTokens.qml` is generated: never edit it by hand. The older hand-written
+`Styles.color` / `Styles.theme` values remain until each screen is migrated to
+`Styles.tokens`. Use only `Styles.tokens` in new code.
+
