@@ -156,10 +156,8 @@ Item {
                                 anchors.fill: parent
 
                                 onClicked: {
-                                    if (gradeList.currentIndex > 0) {
+                                    if (gradeList.currentIndex > 0)
                                         gradeList.decrementCurrentIndex()
-                                        gradeList.positionViewAtIndex( gradeList.currentIndex, ListView.Contain )
-                                    }
                                 }
                             }
                         }
@@ -174,6 +172,7 @@ Item {
                             clip: true
                             boundsBehavior: Flickable.StopAtBounds
                             model: resultDelegate.resultGradeMatches
+                            currentIndex: count > 0 ? 0 : -1
 
                             delegate: Rectangle {
                                 id: gradeItem
@@ -195,7 +194,7 @@ Item {
 
                                     AppText {
                                         text: gradeItem.modelData.gradeName || ""
-                                        color: resultDelegate.index === gradeList.currentIndex ? Styles.color.textLight : Styles.color.greentext
+                                        color: index === gradeList.currentIndex ? Styles.color.textLight : Styles.color.greentext
                                         font.pixelSize: 14
                                         font.bold: true
                                         verticalAlignment: Text.AlignVCenter
@@ -203,7 +202,7 @@ Item {
 
                                     AppText {
                                         text: gradeItem.modelData.matchNumberNew !== undefined && modelData.matchNumberNew !== null ? Number(modelData.matchNumberNew).toFixed(2) : ""
-                                        color: resultDelegate.index === gradeList.currentIndex ? Styles.color.textLight : Styles.color.greentext
+                                        color: index === gradeList.currentIndex ? Styles.color.textLight : Styles.color.greentext
                                         font.pixelSize: 7
                                         font.bold: true
                                         verticalAlignment: Text.AlignTop
@@ -214,8 +213,8 @@ Item {
                                     anchors.fill: parent
 
                                     onClicked: {
-                                        gradeList.currentIndex = resultDelegate.index
-                                        gradeHeader.selectedGradeIndex = resultDelegate.index
+                                        gradeList.currentIndex = gradeItem.index
+                                        gradeHeader.selectedGradeIndex = gradeItem.index
                                         console.log("Selected grade:", gradeItem.modelData.gradeName)
                                     }
                                 }
@@ -223,6 +222,30 @@ Item {
 
                             onCurrentIndexChanged: {
                                 gradeHeader.selectedGradeIndex = currentIndex
+                                updateGradePosition()
+                            }
+
+                            property real itemStep: Styles.theme.scaleWidth(48) + spacing
+                            property int visibleItemCount: Math.max(1, Math.floor((width + spacing) / itemStep))
+                            property int maxFirstVisibleIndex: Math.max(0, count - visibleItemCount)
+                            property int firstVisibleIndex: 0
+
+                            function updateGradePosition() {
+                                if (currentIndex < 0 || count <= 0)
+                                    return
+
+                                if (count <= visibleItemCount) {
+                                    firstVisibleIndex = 0
+                                    contentX = 0
+                                    return
+                                }
+                                if (currentIndex < firstVisibleIndex)
+                                    firstVisibleIndex = currentIndex
+                                else if (currentIndex >= firstVisibleIndex + visibleItemCount)
+                                    firstVisibleIndex = currentIndex - visibleItemCount + 1
+
+                                firstVisibleIndex = Math.max(0, Math.min(firstVisibleIndex, maxFirstVisibleIndex))
+                                contentX = firstVisibleIndex * itemStep
                             }
                         }
 
@@ -244,7 +267,6 @@ Item {
                                 onClicked: {
                                     if (gradeList.currentIndex < gradeList.count - 1) {
                                         gradeList.incrementCurrentIndex()
-                                        gradeList.positionViewAtIndex( gradeList.currentIndex, ListView.Contain)
                                     }
                                 }
                             }
@@ -633,7 +655,7 @@ Item {
          */
             Rectangle {
                 anchors.fill: parent
-                visible: root.showImages  // Only visible when image button is clicked
+                visible: resultDelegate.showImages  // Only visible when image button is clicked
                 color: Styles.theme.cardBackground
                 z: 10
 
@@ -647,7 +669,7 @@ Item {
                         width: Styles.theme.scaleWidth(80)
                         anchors.horizontalCenter: parent.horizontalCenter
                         onClicked: {
-                            root.showImages = false
+                            resultDelegate.showImages = false
                             console.log("image closed")
                         }
                     }
@@ -669,12 +691,12 @@ Item {
             NotesPanel{
                 id: notesPanel
                 anchors.fill: parent
-                visible: root.showNotes
+                visible: resultDelegate.showNotes
                 notesData : resultDelegate.testInfo
                 z: 20
                 onCloseNotes:{
                     console.log("Closing notes")
-                    root.showNotes = false
+                    resultDelegate.showNotes = false
                 }
             }
             SpectrumChart{
