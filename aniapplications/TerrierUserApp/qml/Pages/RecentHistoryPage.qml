@@ -185,7 +185,7 @@ Item {
                                 height: Styles.theme.scaleHeight(20)
                                 anchors.verticalCenter: parent.verticalCenter
                                 radius: 3
-                                color: index === gradeList.currentIndex ? Styles.color.redbar : Styles.color.transparent
+                                color: index === gradeList.currentIndex ? resultDelegate.hasError ? Styles.color.redbar : Styles.color.green : Styles.color.transparent
 
                                 Row {
                                     id: gradeContent
@@ -194,7 +194,7 @@ Item {
 
                                     AppText {
                                         text: gradeItem.modelData.gradeName || ""
-                                        color: index === gradeList.currentIndex ? Styles.color.textLight : Styles.color.greentext
+                                        color: index === gradeList.currentIndex ? Styles.color.textLight : resultDelegate.hasError ? Styles.color.redbar : Styles.color.greentext
                                         font.pixelSize: 14
                                         font.bold: true
                                         verticalAlignment: Text.AlignVCenter
@@ -202,7 +202,7 @@ Item {
 
                                     AppText {
                                         text: gradeItem.modelData.matchNumberNew !== undefined && modelData.matchNumberNew !== null ? Number(modelData.matchNumberNew).toFixed(2) : ""
-                                        color: index === gradeList.currentIndex ? Styles.color.textLight : Styles.color.greentext
+                                        color: index === gradeList.currentIndex ? Styles.color.textLight : resultDelegate.hasError ? Styles.color.redbar : Styles.color.greentext
                                         font.pixelSize: 7
                                         font.bold: true
                                         verticalAlignment: Text.AlignTop
