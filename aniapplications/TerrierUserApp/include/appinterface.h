@@ -11,10 +11,10 @@
 #include <QObject>
 #include <QtQml/qqmlregistration.h>
 #include "managers/remoteanalysismanager.h"
-#include "../include/transport/qWebSocketClient.h"
+#include "include/transport/middlewareclient.h"
 #include "viewmodels/testresultlistmodel.h"
 #include "viewmodels/chemistrytablevm.h"
-#include "include/viewmodels/MethodListVm.h"
+#include "include/viewmodels/methodlistvm.h"
 #include "include/viewmodels/settingsmanager.h"
 
 /**
@@ -166,7 +166,7 @@ private:
      */
     void wireLegacySignals();
 
-    QWebSocketClient *m_webSocketClient = nullptr;  ///< WebSocket transport to the middleware (owned).
+    MiddlewareClient *m_webSocketClient = nullptr;  ///< WebSocket transport to the middleware (owned).
     RemoteAnalysisManager *m_analysis = nullptr;  ///< Middleware-backed analysis state (owned).
     TestResultListModel *m_resultsModel = nullptr;  ///< Results list model exposed to QML (owned).
     ChemistryTableVm *m_chemistryTable = nullptr;  ///< Chemistry table sorting view-model (owned).

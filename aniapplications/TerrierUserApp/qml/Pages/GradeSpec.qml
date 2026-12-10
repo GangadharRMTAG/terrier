@@ -21,8 +21,6 @@ Rectangle {
     /** @brief Colour of the value texts. */
     property string textColor: ""
 
-    /** @brief Measured value text. */
-    property string text1: isGradeSpec ? splitStringData[0] : ""
     /** @brief Lower limit text. */
     property string text2: isGradeSpec ? splitStringData[1] : ""
     /** @brief Upper limit text. */
@@ -38,8 +36,6 @@ Rectangle {
         parseFloat(splitStringData[6]) + parseFloat(splitStringData[7])) : 0.0
     /** @brief Width fraction of the fourth (yellow) bar segment. */
     property real value4: parseGradeSpecValue(6)
-    /** @brief Width fraction of the last (red) bar segment. */
-    property real value5: parseGradeSpecValue(7)
 
     /**
      * @brief Reads a bar segment fraction from strData.

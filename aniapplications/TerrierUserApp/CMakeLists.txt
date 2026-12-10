@@ -32,7 +32,7 @@ qt_add_executable(TerrierApplication
     # Sources
     src/appinterface.cpp
     src/managers/remoteanalysismanager.cpp
-    src/transport/qWebSocketClient.cpp
+    src/transport/middlewareclient.cpp
 
     src/viewmodels/chemistrytablevm.cpp
     src/viewmodels/testresultlistmodel.cpp
@@ -42,7 +42,8 @@ qt_add_executable(TerrierApplication
     include/appinterface.h
     include/managers/remoteanalysismanager.h
 
-    include/transport/qWebSocketClient.h
+    include/transport/middlewareclient.h
+    include/transport/middlewarecommand.h
     include/viewmodels/chemistrytablevm.h
     include/viewmodels/testresultlistmodel.h
 
@@ -50,8 +51,8 @@ qt_add_executable(TerrierApplication
     # Resources (fonts and images; QML files are part of the Terrier QML module below)
     qml/fonts/fonts.qrc
     qml/images/resource.qrc
-    include/viewmodels/MethodListVm.h
-    src/viewmodels/MethodListVm.cpp
+    include/viewmodels/methodlistvm.h
+    src/viewmodels/methodlistvm.cpp
     include/viewmodels/settingsmanager.h
     src/viewmodels/settingsmanager.cpp
     include/model.h
@@ -95,7 +96,7 @@ set(TERRIER_QML_FILES
     qml/Data/ActionData.qml
     qml/Data/ElementData.js
     qml/Data/UiDummyData.qml
-    qml/Pages/AppText.qml
+    qml/Components/AppText.qml
     qml/Pages/BeamConfiguration.qml
     qml/Pages/ChemistryTable.qml
     qml/Pages/ElementOrderPage.qml
@@ -116,6 +117,7 @@ set(TERRIER_QML_FILES
     qml/Pages/ThemePage.qml
     qml/Pages/UserFactorPage.qml
     qml/Singletons/ActionDefinitions.qml
+    qml/Singletons/AppShell.qml
     qml/Singletons/Styles.qml
 )
 
@@ -127,6 +129,7 @@ endforeach()
 set_source_files_properties(
     qml/Singletons/Styles.qml
     qml/Singletons/ActionDefinitions.qml
+    qml/Singletons/AppShell.qml
     PROPERTIES QT_QML_SINGLETON_TYPE TRUE
 )
 

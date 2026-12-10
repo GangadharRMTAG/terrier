@@ -26,9 +26,6 @@ int main(int argc, char *argv[])
     qputenv("QT_QPA_EGLFS_FB", QByteArray("/dev/fb1"));
     qputenv("QT_QPA_EGLFS_DEPTH", QByteArray("32"));
 
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-    QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
-#endif
     QApplication app(argc, argv);
 
     QQmlApplicationEngine engine;
@@ -39,9 +36,5 @@ int main(int argc, char *argv[])
     // Terrier QML module (see qt_add_qml_module in CMakeLists.txt).
     engine.loadFromModule("Terrier", "Main");
 
-    int rval = app.exec();
-
-    qDebug()<<"Terrier Application quitting";
-    return rval;
-
+    return app.exec();
 }

@@ -137,17 +137,15 @@ void SettingsManagerTest::everyPropertyIsCovered()
 void SettingsManagerTest::notesTemplates()
 {
     SettingsManager settings;
-    QSignalSpy spy(&settings, &SettingsManager::notesTemplateChanged);
 
     QVERIFY(!settings.activeNotesTemplate(QStringLiteral("Default")).isValid());
 
     const QVariantMap data{ { QStringLiteral("fields"), QStringList{ QStringLiteral("Lot") } } };
     settings.setNotesTemplate(QStringLiteral("Default"), data);
-    QCOMPARE(spy.count(), 1);
     QCOMPARE(settings.activeNotesTemplate(QStringLiteral("Default")), QVariant(data));
 
     settings.setNotesTemplate(QString(), data);
-    QCOMPARE(spy.count(), 1);
+    QVERIFY(!settings.activeNotesTemplate(QString()).isValid());
 }
 
 void SettingsManagerTest::emptyNotesTemplateListClearsTemplates()

@@ -67,10 +67,10 @@ Item {
             backgroundColor: Styles.theme.burgerMenuBackgrond
             textColor: Styles.color.textDark
             onBackClicked: {
-                mainApp.pageManager.popAction()
+                AppShell.pageManager.popAction()
             }
             onCloseClicked: {
-                mainApp.pageManager.popAction()
+                AppShell.pageManager.popAction()
             }
         }
 
@@ -111,16 +111,15 @@ Item {
                 isLast: index === testingList.count - 1
 
                 onClicked: {
-                    console.log("Section option selected:", modelData.sectionTitle, modelData.title, modelData.actionID)
 
                     if (modelData.sectionTitle === "Method" && modelData.actionID === "") {
                         AppInterface.methodListVm.setCurrentMethod(modelData.title)
-                        mainApp.pageManager.popAction()
+                        AppShell.pageManager.popAction()
                         return
                     }
 
                     if (modelData.actionID !== "") {
-                        mainApp.pageManager.pushAction(modelData.actionID)
+                        AppShell.pageManager.pushAction(modelData.actionID)
                         return
                     }
                 }

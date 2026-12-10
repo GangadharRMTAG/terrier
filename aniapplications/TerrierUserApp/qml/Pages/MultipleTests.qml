@@ -121,11 +121,11 @@ SettingsPage {
             textColor: Styles.color.pureBlack
             onBackClicked: {
                 multipleTestPage.saveChanges()
-                mainApp.pageManager.popAction()
+                AppShell.pageManager.popAction()
             }
             onCloseClicked: {
                 multipleTestPage.saveChanges()
-                mainApp.pageManager.popAction()
+                AppShell.pageManager.popAction()
             }
         }
 

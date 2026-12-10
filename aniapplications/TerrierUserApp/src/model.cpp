@@ -7,7 +7,7 @@
  * @copyright Copyright (c) 2026 Wabtec Corporation. All rights reserved.
  */
 
-#include "../include/model.h"
+#include "include/model.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>

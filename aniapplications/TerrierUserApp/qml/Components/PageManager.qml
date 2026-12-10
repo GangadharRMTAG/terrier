@@ -6,6 +6,7 @@
  */
 
 import QtQuick
+import QtQuick.Controls
 
 FocusScope {
     id: pageManager
@@ -23,9 +24,9 @@ FocusScope {
     readonly property Item currentPage: loader.item as Item
     /** @brief Action ID of the current page, or an empty string. */
     readonly property string currentPageName: pageStack.length ? pageStack[pageStack.length - 1] : ""
-    /** @brief Title of the loaded page (its @c title property), or an empty string. */
-    property string pageTitle: (loader.status === Loader.Ready && loader.item && loader.item.title)
-                               ? loader.item.title : ""
+    /** @brief Title of the loaded page if it is a Page, or an empty string. */
+    readonly property string pageTitle: (loader.status === Loader.Ready && loader.item instanceof Page)
+                                        ? (loader.item as Page).title : ""
 
     /** @brief Emitted before the current page is popped off the stack. */
     signal popActionInvoked()
@@ -137,13 +138,14 @@ FocusScope {
     }
 
     /**
-     * @brief Forwards an action to the current page (calls its taskInvoked()).
+     * @brief Forwards an action to the current page.
+     * @details Emits taskInvokedOnPage(); a page that handles actions connects to it
+     * through AppShell.pageManager.
      * @param actionID Action identifier.
      */
     function invokeActionOnPage(actionID) {
         if (!currentPage)
             return
-        currentPage.taskInvoked(actionID)
         taskInvokedOnPage(actionID)
     }
 

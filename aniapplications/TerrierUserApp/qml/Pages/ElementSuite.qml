@@ -38,11 +38,11 @@ SettingsPage {
             textColor: Styles.color.pureBlack
             onBackClicked: {
                 elementSuite.saveChanges()
-                mainApp.pageManager.popAction()
+                AppShell.pageManager.popAction()
             }
             onCloseClicked: {
                 elementSuite.saveChanges()
-                mainApp.pageManager.popAction()
+                AppShell.pageManager.popAction()
             }
         }
 

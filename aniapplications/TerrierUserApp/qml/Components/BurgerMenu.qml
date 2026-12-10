@@ -293,16 +293,16 @@ Item {
             textColor: Styles.color.textDark
             onBackClicked: {
                 if (root.menuType === "navigation") {
-                    mainApp.navMenuOpen = true
-                    mainApp.pageManager.popAction()
+                    AppShell.mainApp.navMenuOpen = true
+                    AppShell.pageManager.popAction()
                 } else {
                     root.closed()
                 }
             }
             onCloseClicked: {
                 if (root.menuType === "navigation") {
-                    mainApp.navMenuOpen = true
-                    mainApp.pageManager.popAction()
+                    AppShell.mainApp.navMenuOpen = true
+                    AppShell.pageManager.popAction()
                 } else {
                     root.closed()
                 }
@@ -346,14 +346,13 @@ Item {
                 onClicked: {
                     // Hard block: a disabled row must never do anything.
                     if (model.rowType === "child" && root.isRowDisabled(model)) {
-                        console.log("Blocked click on disabled row:", model.title)
                         return
                     }
 
 
                     if (model.rowType === "section") {
                         let sectionItems = root.getSectionItems(model.sectionIndex)
-                        mainApp.pageManager.pushAction("TEST", {sectionTitle: model.sectionTitle,menuItems: sectionItems})
+                        AppShell.pageManager.pushAction("TEST", {sectionTitle: model.sectionTitle,menuItems: sectionItems})
                         root.toggleSection(model.sectionIndex)
                         return
                     }
@@ -362,13 +361,12 @@ Item {
                         if (model.sectionTitle === "Method")
                             AppInterface.methodListVm.setCurrentMethod(model.title)
                         if (model.title === "LOGOUT" || model.actionID === "LOGT") {
-                            console.log("logout")
                             AppInterface.analysis.logout()
-                            mainWindow.pageManager.setAction("LOGN")
+                            AppShell.pageManager.setAction("LOGN")
                             return
                         }
                         if (model.actionID !== "") {
-                            mainApp.pageManager.pushAction(model.actionID)
+                            AppShell.pageManager.pushAction(model.actionID)
                             return
                         }
 

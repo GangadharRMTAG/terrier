@@ -1,20 +1,22 @@
 /**
- * @file      include/transport/qWebSocketClient.h
+ * @file      include/transport/middlewareclient.h
  * @brief     Declares the WebSocket transport for middleware communication.
  * @author    Gangadhar Thalange
  * @copyright Copyright (c) 2026 Wabtec Corporation. All rights reserved.
  */
 
-#ifndef QWEBSOCKETCLIENT_H
-#define QWEBSOCKETCLIENT_H
+#ifndef MIDDLEWARECLIENT_H
+#define MIDDLEWARECLIENT_H
 
 #include <QObject>
 #include <QWebSocket>
 #include <QJsonObject>
 #include <QTimer>
 
+#include "include/transport/middlewarecommand.h"
+
 /**
- * @class QWebSocketClient
+ * @class MiddlewareClient
  * @brief WebSocket transport between the UI and the analyser middleware.
  * @details Opens the socket, performs the controller handshake ("Hi i am a
  * controller" / "Server ready"), sends numbered JSON commands
@@ -22,7 +24,7 @@
  * received. After the first successful handshake a lost connection is retried
  * every 3 seconds.
  */
-class QWebSocketClient : public QObject
+class MiddlewareClient : public QObject
 {
     Q_OBJECT
 
@@ -33,11 +35,11 @@ public:
      * @brief Creates the client and wires the socket and reconnect timer.
      * @param parent Optional QObject parent.
      */
-    explicit QWebSocketClient(QObject *parent = nullptr);
+    explicit MiddlewareClient(QObject *parent = nullptr);
     /**
      * @brief Closes the connection.
      */
-    ~QWebSocketClient();
+    ~MiddlewareClient();
 
     /**
      * @brief Reports whether the socket is connected.
@@ -70,7 +72,7 @@ public:
      * @brief Requests the full results of one test (command 101).
      * @param testId Test identifier ("xrfString").
      */
-    void getResults(QString testId);
+    void getResults(const QString &testId);
     /**
      * @brief Requests the ids of the most recent tests (command 110).
      * @param count Number of ids to fetch; values <= 0 default to 25.
@@ -85,10 +87,10 @@ public:
     /**
      * @brief Sends a command with the next request id.
      * @details Dropped if the socket is not connected or the handshake is not done.
-     * @param commandId Middleware command number.
+     * @param command Middleware command.
      * @param params Command parameters.
      */
-    void sendCommand(int commandId, const QJsonObject &params = {});
+    void sendCommand(MiddlewareCommand command, const QJsonObject &params = {});
     /**
      * @brief Requests the list of notes templates (command 789).
      */
@@ -100,7 +102,7 @@ public:
      * @param withSound Whether the device plays the login sound.
      * @param fullLogin Whether a full (not quick) login is performed.
      */
-    void login(QString userID, QString password, bool withSound = true,bool fullLogin = true);
+    void login(const QString &userID, const QString &password, bool withSound = true, bool fullLogin = true);
     /**
      * @brief Selects the analysis method (command 703).
      * @details 1.5 s later the method-specific settings (test time, multiple tests,
@@ -208,7 +210,7 @@ public:
      * @brief Requests one user factor template (command 751).
      * @param templateName Template name.
      */
-    void getUserFactorTemplate(QString templateName);
+    void getUserFactorTemplate(const QString &templateName);
     /**
      * @brief Writes the samples of a user factor template (command 755).
      * @param templateName Template name.
@@ -219,7 +221,7 @@ public:
      * @brief Activates a user factor template (command 756).
      * @param templateName Template name.
      */
-    void setActiveUserFactor(QString templateName);
+    void setActiveUserFactor(const QString &templateName);
     /**
      * @brief Sets the WebSocket URL used by connectToServer() and stops pending reconnects.
      * @param url WebSocket URL, e.g. "ws://192.168.1.10:7860".
@@ -328,6 +330,13 @@ private:
      * @param data UTF-8 JSON bytes.
      */
     void processJson(const QByteArray &data);
+    /**
+     * @brief Sends a complete command object as a binary frame.
+     * @details Dropped (and logged) if the socket is not connected or the handshake
+     * is not done. The logged copy has its password redacted.
+     * @param command Complete command JSON object.
+     */
+    void sendFrame(const QJsonObject &command);
 
     QWebSocket m_socket;  ///< Underlying WebSocket.
 

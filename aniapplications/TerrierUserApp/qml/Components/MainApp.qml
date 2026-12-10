@@ -14,6 +14,8 @@ Item {
 
     /** @brief Page stack manager that loads the current page. */
     property alias pageManager: _pageManager
+    /** @brief Placeholder UI data (favorites) until the middleware provides it. */
+    property UiDummyData demoData: null
     /** @brief Action definitions (page URLs, names, icons) by action ID. */
     property alias actionsData: _actionsData
 
@@ -88,8 +90,8 @@ Item {
         }
         visible: mainApp.isOnHomePage && mainApp.favoritesOpen
         z: 20
-        favoritesTitle: uiData.favoritesTitle
-        favoritesData: uiData.favoritesData
+        favoritesTitle: mainApp.demoData ? mainApp.demoData.favoritesTitle : ""
+        favoritesData: mainApp.demoData ? mainApp.demoData.favoritesData : []
         onClosed: mainApp.favoritesOpen = false
         onCardClicked: mainApp.favoritesOpen = false
     }
@@ -105,6 +107,5 @@ Item {
         }
         visible: mainApp.isOnHomePage && mainApp.navMenuOpen
         z: 20
-        mainApp: mainApp
     }
 }

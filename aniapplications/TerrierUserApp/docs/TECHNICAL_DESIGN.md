@@ -18,7 +18,7 @@ The system follows a QML-facing MVVM structure:
   from the `Terrier` QML module.
 - `AppInterface` is the composition root, exposed to QML as the `AppInterface`
   singleton (`QML_SINGLETON`), which the QML engine creates on first use.
-- `QWebSocketClient` owns the socket lifecycle, handshake, command serialization,
+- `MiddlewareClient` owns the socket lifecycle, handshake, command serialization,
   JSON parsing, and reconnect timer.
 - `RemoteAnalysisManager` translates middleware messages into `Model` objects and
   emits model-change signals.
@@ -51,9 +51,9 @@ classDiagram
         +pushSetting(key)
     }
 
-    class QWebSocketClient {
+    class MiddlewareClient {
         +connectToServer()
-        +sendCommand(commandId, params)
+        +sendCommand(MiddlewareCommand, params)
         +getResults(testId)
         +getLatestTestIds(count)
         +jsonReceived(json)
@@ -68,7 +68,7 @@ classDiagram
         +sortTable(role)
         +refreshBeamConfiguration()
         +setMultipleTestSettings(params)
-        -applyRingoPayload(payload)
+        -applyMiddlewarePayload(payload)
         -pumpFetchQueue()
         -createModelFromTestResult(testResult)
     }
@@ -106,13 +106,13 @@ classDiagram
         +testInfo: QVariantList
     }
 
-    AppInterface *-- QWebSocketClient
+    AppInterface *-- MiddlewareClient
     AppInterface *-- RemoteAnalysisManager
     AppInterface *-- TestResultListModel
     AppInterface *-- ChemistryTableVm
     AppInterface *-- MethodListVm
     AppInterface *-- SettingsManager
-    RemoteAnalysisManager --> QWebSocketClient : sends commands
+    RemoteAnalysisManager --> MiddlewareClient : sends commands
     RemoteAnalysisManager o-- Model : owns result rows
     TestResultListModel --> RemoteAnalysisManager : reads results
     TestResultListModel --> RemoteAnalysisManager : pagination
@@ -131,7 +131,7 @@ sequenceDiagram
     autonumber
     participant Main as main.cpp
     participant App as AppInterface
-    participant Socket as QWebSocketClient
+    participant Socket as MiddlewareClient
     participant Middleware
     participant Analysis as RemoteAnalysisManager
     participant Results as TestResultListModel
@@ -168,7 +168,7 @@ sequenceDiagram
 
 1. A settings page requests current middleware settings through an
    `analysis.refresh...()` method.
-2. `RemoteAnalysisManager` forwards the request through `QWebSocketClient`.
+2. `RemoteAnalysisManager` forwards the request through `MiddlewareClient`.
 3. The matching middleware response is emitted by the manager.
 4. `AppInterface::wireLegacySignals()` copies the received value into
    `SettingsManager`.
@@ -199,6 +199,6 @@ The project builds with CMake only:
 - `qml/fonts/fonts.qrc` and `qml/images/resource.qrc` package fonts and images
   into the executable.
 
-The runtime WebSocket endpoint is currently configured in `QWebSocketClient` as
+The runtime WebSocket endpoint is currently configured in `MiddlewareClient` as
 `ws://192.168.31.71:7860`.
 

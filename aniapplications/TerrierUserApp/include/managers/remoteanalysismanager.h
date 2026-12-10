@@ -16,16 +16,16 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QVariantMap>
-#include "../model.h"
+#include "include/model.h"
 
-class QWebSocketClient;
+class MiddlewareClient;
 
 
 /**
  * @class RemoteAnalysisManager
  * @brief Display-side state manager fed by the middleware over WebSocket.
  * @details Converts middleware messages into Model objects and settings signals
- * and forwards UI requests to QWebSocketClient. It never opens a database.
+ * and forwards UI requests to MiddlewareClient. It never opens a database.
  * Results are fetched one test at a time through a queue; older/newer pages are
  * appended or prepended and the opposite end is trimmed so that at most a page
  * plus the trigger threshold of results is kept. Exposed to QML as
@@ -60,9 +60,6 @@ public:
         ConcentrationRole,  ///< Sort by concentration.
         ErrorRole  ///< Sort by measurement error.
     };
-    /**
-     * @brief Handles q_ e n u m.
-     */
     Q_ENUM(TableSortRole)
 
     /**
@@ -71,7 +68,7 @@ public:
      * @param client WebSocket transport (not owned); may be null in tests.
      * @param parent Optional QObject parent.
      */
-    explicit RemoteAnalysisManager(QWebSocketClient *client, QObject *parent = nullptr);
+    explicit RemoteAnalysisManager(MiddlewareClient *client, QObject *parent = nullptr);
 
     /**
      * @brief Returns the loaded results, newest first.
@@ -174,13 +171,13 @@ public:
      * @param actionID Action identifier, e.g. "BEAM".
      * @return @c true if permitted, or if no user/permission data is available.
      */
-    Q_INVOKABLE bool hasActionPermission(QString actionID) const;
+    Q_INVOKABLE bool hasActionPermission(const QString &actionID) const;
     /**
      * @brief Checks whether an action is listed but disabled for the logged-in user.
      * @param actionID Action identifier.
      * @return @c true if the action's status is false.
      */
-    Q_INVOKABLE bool isActionDisabled(QString actionID) const;
+    Q_INVOKABLE bool isActionDisabled(const QString &actionID) const;
 
     /**
      * @brief Sets the displayed Wi-Fi state.
@@ -203,7 +200,7 @@ public:
      * currentMethodIdChanged() and sends the change to the middleware.
      * @param methodId Middleware method id.
      */
-    void setCurrentMethod(QString methodId);
+    void setCurrentMethod(const QString &methodId);
 
     /**
      * @brief Removes @p count results from the front (newest) once more than a page is loaded.
@@ -314,7 +311,7 @@ public:
      * @param withSound Currently ignored (the transport default is used).
      * @param fullLogin Currently ignored (the transport default is used).
      */
-    Q_INVOKABLE void login(QString userID, QString password, bool withSound = true,bool fullLogin = true);
+    Q_INVOKABLE void login(const QString &userID, const QString &password, bool withSound = true, bool fullLogin = true);
 
     /**
      * @brief Clears the session: results, paging state, sorting, user type and permissions.
@@ -341,12 +338,12 @@ public:
      * @param templateName Template name.
      * @param sampleArray Sample rows.
      */
-    Q_INVOKABLE void updateUserFactorTemplate(QString templateName, const QVariantList &sampleArray);
+    Q_INVOKABLE void updateUserFactorTemplate(const QString &templateName, const QVariantList &sampleArray);
     /**
      * @brief Activates a user factor template.
      * @param templateName Template name.
      */
-    Q_INVOKABLE void setActiveUserFactor(QString templateName);
+    Q_INVOKABLE void setActiveUserFactor(const QString &templateName);
 
     /**
      * @brief Requests the grade match settings.
@@ -498,7 +495,7 @@ signals:
      * @param templateName Template name.
      * @param templateData Template content.
      */
-    void notesTemplateReceived(QString templateName, QVariant templateData);
+    void notesTemplateReceived(const QString &templateName, const QVariant &templateData);
 
     /**
      * @brief Emitted when the PDF template list arrives.
@@ -552,9 +549,9 @@ signals:
     void userFactorTemplateListReceived(QStringList list);
     /**
      * @brief Emitted when the active user factor template arrives.
-     * @param TemplateName Active template name.
+     * @param templateName Active template name.
      */
-    void activeTemplateReceived(QString TemplateName);
+    void activeTemplateReceived(const QString &templateName);
     /**
      * @brief Emitted when a user factor template's sample region table arrives.
      * @param params Sample region table.
@@ -617,9 +614,9 @@ private:
      * @details Handles test results (101), test id lists (110), method list (701),
      * login (301) and all settings responses, emitting the matching signals and
      * driving the result fetch queue.
-     * @param payload Message received from QWebSocketClient.
+     * @param payload Message received from MiddlewareClient.
      */
-    void applyRingoPayload(const QJsonObject &payload);
+    void applyMiddlewarePayload(const QJsonObject &payload);
     /**
      * @brief Inserts a result in descending test-id order, or deletes it if already loaded.
      * @param model Result to take ownership of.
@@ -697,7 +694,7 @@ private:
      */
     void handleActionsData(const QJsonObject &params, const QJsonObject &payload);
 
-    QWebSocketClient *m_xrfclient = nullptr;  ///< Transport (not owned).
+    MiddlewareClient *m_xrfclient = nullptr;  ///< Transport (not owned).
     QList<Model *> m_results;  ///< Loaded results, newest first (owned).
     int m_triggerThreshold = 5;  ///< Results fetched/trimmed per paging step.
     int m_lastSortedColumn = -1;  ///< Last sorted TableSortRole, -1 = unsorted.

@@ -1,5 +1,5 @@
 /**
- * @file      include/viewmodels/MethodListVm.h
+ * @file      include/viewmodels/methodlistvm.h
  * @brief     Declares the view-model for available and current methods.
  * @author    Gangadhar Thalange
  * @copyright Copyright (c) 2026 Wabtec Corporation. All rights reserved.

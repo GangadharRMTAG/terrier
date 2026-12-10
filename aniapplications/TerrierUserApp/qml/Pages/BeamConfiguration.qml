@@ -145,11 +145,11 @@ SettingsPage {
             textColor: Styles.color.pureBlack
             onBackClicked: {
                 beamConfigurationPage.saveChanges()
-                mainApp.pageManager.popAction()
+                AppShell.pageManager.popAction()
             }
             onCloseClicked: {
                 beamConfigurationPage.saveChanges()
-                mainApp.pageManager.popAction()
+                AppShell.pageManager.popAction()
             }
         }
 

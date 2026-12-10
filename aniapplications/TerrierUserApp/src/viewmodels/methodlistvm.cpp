@@ -1,16 +1,20 @@
 /**
- * @file      src/viewmodels/MethodListVm.cpp
+ * @file      src/viewmodels/methodlistvm.cpp
  * @brief     Implementation of MethodListVm.
  * @author    Gangadhar Thalange
  * @copyright Copyright (c) 2026 Wabtec Corporation. All rights reserved.
  */
 
-#include "include/viewmodels/MethodListVm.h"
+#include "include/viewmodels/methodlistvm.h"
 #include "include/managers/remoteanalysismanager.h"
 
 #include <QJsonArray>
 #include <QJsonObject>
-#include <QDebug>
+#include <QLoggingCategory>
+
+namespace {
+Q_LOGGING_CATEGORY(lcMethods, "terrier.methods")
+} // namespace
 
 /**
  * @brief Creates the view-model and subscribes to method list/current method updates.
@@ -109,12 +113,7 @@ void MethodListVm::setCurrentMethod(const QString &name)
     for (const MethodInfo &method : m_methods) {
 
         if (method.name == name) {
-
-            qDebug() << "Selected Method:"
-                     << method.name
-                     << "ID:"
-                     << method.id;
-
+            qCDebug(lcMethods) << "Selected method:" << method.name << "id:" << method.id;
             if (m_manager)
                 m_manager->setCurrentMethod(method.id);
 
@@ -122,5 +121,5 @@ void MethodListVm::setCurrentMethod(const QString &name)
         }
     }
 
-    qWarning() << "Method not found:" << name;
+    qCWarning(lcMethods) << "Method not found:" << name;
 }

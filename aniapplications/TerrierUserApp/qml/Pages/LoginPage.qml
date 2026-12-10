@@ -258,7 +258,7 @@ Page {
                     Layout.alignment: Qt.AlignHCenter
                     text: Styles.icons.radiation
                     color: Styles.color.warningOrange
-                    font { family: Styles.font.awesome_6_pro_regular; pixelSize: mainWindow.height * 0.1083 }
+                    font { family: Styles.font.awesome_6_pro_regular; pixelSize: Styles.theme.liveWindowHeight * 0.1083 }
                 }
 
                 AppText {
@@ -284,7 +284,6 @@ Page {
         target: AppInterface.analysis
 
         function onInvalidPassword() {
-            console.log("Invalid password received")
             wrong_PWD.start()
             pin0.textValue = ""
             pin1.textValue = ""
@@ -294,8 +293,8 @@ Page {
         }
 
         function onLoginSuccessful(){
-            mainWindow.isBusyIndicator = true
-            mainWindow.pageManager.pushAction("RSHY")
+            AppShell.window.isBusyIndicator = true
+            AppShell.pageManager.pushAction("RSHY")
         }
     }
 }

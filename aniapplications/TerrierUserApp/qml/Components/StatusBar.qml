@@ -22,6 +22,9 @@ Item {
     /** @brief Shows the muted-notification indicator when @c true. */
     property bool notificationsMuted: true
 
+    /** @brief Shows the hamburger (menu) button. */
+    property bool burgerVisible: true
+
     /** @brief Emitted when the hamburger (menu) button is clicked. */
     signal burgerClicked()
 
@@ -40,7 +43,7 @@ Item {
         height: parent.height
         anchors.left: parent.left
         border.color: Styles.color.transparent
-        visible: pageManager.currentPageName !== "LOGN"
+        visible: root.burgerVisible
 
         Column {
             anchors.centerIn: parent
@@ -62,7 +65,6 @@ Item {
             anchors.fill: parent
 
             onClicked: {
-                console.log("Hamburger MouseArea clicked")
                 root.burgerClicked()
             }
         }

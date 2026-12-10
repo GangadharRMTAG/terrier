@@ -21,12 +21,8 @@ Item {
     property bool scrollingEnabled: true
     /** @brief Shows the image viewer for the current result. */
     property bool showImages: false
-    /** @brief Current result view ("table" or "chart"). */
-    property string currentView: "table"
     /** @brief Shows the notes panel for the current result. */
     property bool showNotes: false
-    /** @brief Shows the full-screen image viewer. */
-    property bool showImageViewer: false
     /** @brief Grade data of the current result. */
     property var gradeData: []
 
@@ -40,7 +36,7 @@ Item {
         snapMode: ListView.SnapOneItem
         highlightRangeMode: ListView.StrictlyEnforceRange
         layoutDirection: Qt.RightToLeft
-        interactive: root.scrollingEnabled && !mainApp.navMenuOpen && !mainApp.settingsMenuOpen && !mainApp.favoritesOpen
+        interactive: root.scrollingEnabled && !!AppShell.mainApp && !AppShell.mainApp.navMenuOpen && !AppShell.mainApp.settingsMenuOpen && !AppShell.mainApp.favoritesOpen
 
         /** @brief Index shown before the last swipe, used to decide paging direction. */
         property int previousIndex: 0
@@ -72,7 +68,8 @@ Item {
                 resultsList.previousIndex = 0
                 resultsList.currentIndex = 0
                 resultsList.positionViewAtIndex(0, ListView.Contain)
-                mainWindow.isBusyIndicator = false
+                if (AppShell.window)
+                    AppShell.window.isBusyIndicator = false
             }
         }
 
@@ -93,8 +90,6 @@ Item {
             height: ListView.view.height
             color: Styles.theme.cardBackground
 
-            /** @brief Sort direction of the chemistry table. */
-            property bool ascending: true
             /** @brief Shows this result's images. */
             property bool showImages: false
             /** @brief Shows this result's spectrum chart. */
@@ -185,7 +180,7 @@ Item {
                                 height: Styles.theme.scaleHeight(20)
                                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                                 radius: 3
-                                color: index === gradeList.currentIndex ? resultDelegate.hasError ? Styles.color.redbar : Styles.color.green : Styles.color.transparent
+                                color: gradeItem.index === gradeList.currentIndex ? resultDelegate.hasError ? Styles.color.redbar : Styles.color.green : Styles.color.transparent
 
                                 Row {
                                     id: gradeContent
@@ -194,15 +189,15 @@ Item {
 
                                     AppText {
                                         text: gradeItem.modelData.gradeName || ""
-                                        color: index === gradeList.currentIndex ? Styles.color.textLight : resultDelegate.hasError ? Styles.color.redbar : Styles.color.greentext
+                                        color: gradeItem.index === gradeList.currentIndex ? Styles.color.textLight : resultDelegate.hasError ? Styles.color.redbar : Styles.color.greentext
                                         font.pixelSize: 14
                                         font.bold: true
                                         verticalAlignment: Text.AlignVCenter
                                     }
 
                                     AppText {
-                                        text: gradeItem.modelData.matchNumberNew !== undefined && modelData.matchNumberNew !== null ? Number(modelData.matchNumberNew).toFixed(2) : ""
-                                        color: index === gradeList.currentIndex ? Styles.color.textLight : resultDelegate.hasError ? Styles.color.redbar : Styles.color.greentext
+                                        text: gradeItem.modelData.matchNumberNew !== undefined && gradeItem.modelData.matchNumberNew !== null ? Number(modelData.matchNumberNew).toFixed(2) : ""
+                                        color: gradeItem.index === gradeList.currentIndex ? Styles.color.textLight : resultDelegate.hasError ? Styles.color.redbar : Styles.color.greentext
                                         font.pixelSize: 7
                                         font.bold: true
                                         verticalAlignment: Text.AlignTop
@@ -215,7 +210,6 @@ Item {
                                     onClicked: {
                                         gradeList.currentIndex = gradeItem.index
                                         gradeHeader.selectedGradeIndex = gradeItem.index
-                                        console.log("Selected grade:", gradeItem.modelData.gradeName)
                                     }
                                 }
                             }
@@ -670,7 +664,6 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         onClicked: {
                             resultDelegate.showImages = false
-                            console.log("image closed")
                         }
                     }
                     // Image display container
@@ -695,7 +688,6 @@ Item {
                 notesData : resultDelegate.testInfo
                 z: 20
                 onCloseNotes:{
-                    console.log("Closing notes")
                     resultDelegate.showNotes = false
                 }
             }

@@ -17,8 +17,6 @@ Item {
     property string title: qsTr("Menu")
     /** @brief Menu identifier. */
     property string menuType : "MainMenu"
-    /** @brief MainApp instance used to navigate and close the menu. */
-    property var mainApp: null
 
     /** @brief Emitted when "Equipment Settings" is chosen. */
     signal equipmentSettingsClicked()
@@ -70,8 +68,8 @@ Item {
 
                 onClicked: {
                     if (index === 0) {
-                        root.mainApp.pageManager.pushAction("INME")
-                        mainApp.navMenuOpen = false
+                        AppShell.pageManager.pushAction("INME")
+                        AppShell.mainApp.navMenuOpen = false
 
                     }
                     else if (index === 1) {

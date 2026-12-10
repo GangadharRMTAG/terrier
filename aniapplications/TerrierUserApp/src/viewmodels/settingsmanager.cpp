@@ -94,7 +94,7 @@ void SettingsManager::setNotesTemplateList(const QStringList &list)
 }
 
 /**
- * @brief Stores the content of a notes template and emits notesTemplateChanged().
+ * @brief Stores the content of a notes template.
  */
 void SettingsManager::setNotesTemplate(const QString &templateName, const QVariant &templateData)
 {
@@ -102,7 +102,6 @@ void SettingsManager::setNotesTemplate(const QString &templateName, const QVaria
         return;
 
     m_notesTemplates.insert(templateName, templateData);
-    emit notesTemplateChanged();
 }
 
 /**

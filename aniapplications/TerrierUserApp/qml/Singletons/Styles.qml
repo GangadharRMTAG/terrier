@@ -7,7 +7,6 @@
 
 pragma Singleton
 import QtQuick
-import Terrier
 
 Item {
     id: styles
@@ -15,9 +14,6 @@ Item {
     // =========================
     // BASIC SCALING (Simple)
     // =========================
-    /** @brief Reserved flag for a reduced ("lite") UI variant. */
-    readonly property bool isAppLite: false
-
     /**
      * @brief Design reference width that all size tokens and layout multipliers are based on.
      * @details The window starts at this size, so scaleWidth() is the identity at start-up.
@@ -37,7 +33,6 @@ Item {
         property int gradeSpec: 38
         property int largeHeader: 28
         property int passFailHeader: 22
-        property int smallSubItem: 14
     }
 
     /**
@@ -45,7 +40,6 @@ Item {
      * @details The fixed values are design sizes; small, md, lg, xl and xs scale with the window height.
      */
     component FontSizeTokens: QtObject {
-        property int radiationSize: 64
         property int title: 34
         property int header: 25
         property int section: 20
@@ -82,7 +76,6 @@ Item {
 
 
         property color pageBackground: "#F5F5F5"
-        property color darkHighLight: "#113056"
         property color lightHighLight: "#8EB1C7"
         property string family
         property string familyCondensed
@@ -229,9 +222,6 @@ Item {
         property color tableHeaderBackground: "#DCDDDE"
         property color tableRowSeparator: "#D7D7D7"
 
-        // Status
-        property color statusLightColorOK: "#00FF00"
-        property color statusTextColor: "#303D5A"
 
         property color red: "red"
         property color yellow: "yellow"
@@ -241,29 +231,19 @@ Item {
         property color midnightBlue: "#001633"
         property color steelBlue: "#2E5C8A"
         property color cobaltBlue: "#002B5C"
-        property color sapphireBlue: "#0A4CB3"
-        property color denimBlue: "#14437F"
-        property color prussianBlue: "#0E3262"
-        property color aliceBlue: "#E8EEF2"
         property color transparent: "transparent"
         property color slateGray: "#4A5568"
         property color amber: "#E6A700"
         property color mediumSeaGreen: "#3CB371"
         property color gunmetal: "#2D3748"
         property color powderBlue: "#E8F0F6"
-        property color coolGray: "#718096"
-        property color ghostWhite: "#F7FAFC"
         property color gainsboro: "#E2E8F0"
         property color richBlack: "#1A202C"
-        property color transparentWhite: "#22FFFFFF"
         property color ceruleanBlue: "#005AB6"
-        property color oxfordBlue: "#001F44"
         property color dottedLine: "#66789580"
 
 
         property color warningOrange:  "#FE7637"
-        property color triggerLockRed: "#D32F2F"
-        property color successGreen:   "#2E7D32"
         property color borderGray:    "#D8DCE1"
         property color disabledGray:  "#B0B6BD"
         property color disabledBg:    "#ECEEF0"
@@ -289,7 +269,6 @@ Item {
         property color redbar: "#BF0000"
         property color orangebar: "#FF8624"
         property color greenbar: "#058B05"
-        property color blackbar: "#0F1010"
         property color barvalue:"#18191B"
         property color greentext:"#007200"
         property color failRed: "#BF0000"
@@ -308,9 +287,6 @@ Item {
     component SizeTokens: QtObject {
         property int titleBarHeight: 74
         property int listItemHeight: 72
-        property int sectionHeadingHeight: 58
-        property int textInputHeight: 50
-        property int accordionHeight: 50
         property int checkBoxHeight: 60
     }
 
@@ -333,14 +309,6 @@ Item {
         property int spacing: 10
     }
 
-    /** @brief Text sizes used in drop-down lists, in pixels. */
-    component DropDownTokens: QtObject {
-        property int textSmall: 14
-        property int textMedium: 16
-        property int textLarge: 18
-        property int textSize24: 24
-    }
-
     // =========================
     // ICONS (Font Awesome glyphs)
     // =========================
@@ -361,11 +329,11 @@ Item {
         property string hash: "#"
         property string gallery: ""
         property string reports: ""
-        property string home: ""
         property string notes: ""
         property string spectrum: ""
         property string flatBtnIcon: ""
         property string rightArrow: ""
+        property string list: "\uf03a"
         property string radiation: ""
         property string up: "⌃"
         property string down: "⌄"
@@ -379,8 +347,6 @@ Item {
     /** @brief Icon glyphs for the user login types. */
     component LoginTypeTokens: QtObject {
         property string user: ""
-        property string admi: ""
-        property string fact: ""
     }
 
     /** @brief Font family names loaded by the singleton. */
@@ -414,8 +380,6 @@ Item {
     readonly property ItemTokens item: ItemTokens {}
     /** @brief Nested list item metrics. */
     readonly property SubItemTokens subItem: SubItemTokens {}
-    /** @brief Drop-down text sizes. */
-    readonly property DropDownTokens dropDown: DropDownTokens {}
     /** @brief Icon glyphs. */
     readonly property IconTokens icons: IconTokens {}
     /** @brief Login type glyphs. */
@@ -429,11 +393,6 @@ Item {
     FontLoader {
         id: notoSansFont
         source: "qrc:/NotoSans-Regular.ttf"
-    }
-
-    FontLoader {
-        id: notoMonoFont
-        source: "qrc:/NotoMono-Regular.ttf"
     }
 
     FontLoader {

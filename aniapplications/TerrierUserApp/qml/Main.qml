@@ -22,6 +22,7 @@ Window {
     color: Styles.theme.pageBackground
 
     Component.onCompleted: {
+        AppShell.window = mainWindow
         Styles.theme.liveWindowWidth = mainWindow.width
         Styles.theme.liveWindowHeight = mainWindow.height
 
@@ -40,8 +41,6 @@ Window {
     property alias isBusyIndicator: busyIndicator.running
     /** @brief Text field that currently has keyboard focus (used by the virtual keyboard). */
     property Item currentTextField: null
-    /** @brief Y position of MainApp before it was shifted for the virtual keyboard. */
-    property real originalMainAppY: 0
     /** @brief The main content area (pages, action bar and overlay menus). */
     property alias mainApp: mainApp
     /** @brief Height of the fixed area above the pages. */
@@ -75,15 +74,12 @@ Window {
             width: parent.width
             height: Styles.theme.scaleHeight(32)
             anchors.top: parent.top
+            burgerVisible: mainApp.pageManager.currentPageName !== "LOGN"
 
             onBurgerClicked: {
-                console.log("StatusBar hamburger clicked")
-
                 mainApp.settingsMenuOpen = false
                 mainApp.favoritesOpen = false
                 mainApp.navMenuOpen = !mainApp.navMenuOpen
-
-                console.log("Navigation menu open:", mainApp.navMenuOpen)
             }
         }
 
@@ -92,6 +88,7 @@ Window {
             width: parent.width
             height: parent.height - statusBar.height
             y: statusBar.height
+            demoData: uiData
         }
     }
     Loader {

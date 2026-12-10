@@ -56,16 +56,19 @@ SettingsPage {
             textColor: Styles.color.pureBlack
             onBackClicked: {
                 elementOrderPage.saveChanges()
-                mainApp.pageManager.popAction()
+                AppShell.pageManager.popAction()
             }
             onCloseClicked: {
                 elementOrderPage.saveChanges()
-                mainApp.pageManager.popAction()
+                AppShell.pageManager.popAction()
             }
         }
 
         ListView {
             id:listView
+
+            /** @brief Current row index of the element being dragged, or -1. */
+            property int dragFromIndex: -1
             width: parent.width
             height:parent.height -Styles.theme.scaleHeight(44)
             clip:true
@@ -84,6 +87,7 @@ SettingsPage {
 
                 drag.target: rect
                 drag.axis: Drag.YAxis
+                onPressed: listView.dragFromIndex = mouseArea.mouseIndex
                 onCanceled: {
                     drag.target = undefined
                 }
@@ -214,10 +218,11 @@ SettingsPage {
                     onEntered: function(drag) {
                         listView.positionViewAtIndex( mouseArea.mouseIndex,ListView.Contain )
 
-                        if (drag.source.mouseIndex !== mouseArea.mouseIndex) {
-                            elementModel.move(drag.source.mouseIndex,mouseArea.mouseIndex, 1)
-
-                            listView.currentIndex = drag.source.mouseIndex
+                        const to = mouseArea.mouseIndex
+                        if (listView.dragFromIndex >= 0 && listView.dragFromIndex !== to) {
+                            elementModel.move(listView.dragFromIndex, to, 1)
+                            listView.dragFromIndex = to
+                            listView.currentIndex = to
                         }
                     }
                 }
@@ -231,7 +236,6 @@ SettingsPage {
     function loadElementOrder()
     {
         let data = AppInterface.settings.elementOrder
-        console.log("Device elementOrder:",JSON.stringify(data))
         updateElementOrder(data)
     }
 
@@ -248,7 +252,6 @@ SettingsPage {
 
         if(elements.length > 0)
         {
-            console.log("Using device data")
 
             for(let j = 0; j < elements.length; j++)
             {
@@ -261,7 +264,6 @@ SettingsPage {
             return
         }
 
-        console.log("Using ElementData.js")
 
         for(let i = nominalChemistry ? 12 : 0; i < 93; i++)
         {
@@ -324,9 +326,6 @@ SettingsPage {
         }
         AppInterface.settings.elementOrder=data
         AppInterface.analysis.setElementOrder(data)
-        console.log("SAVE DATA:",
-                    JSON.stringify(data)
-        )
 
     }
 

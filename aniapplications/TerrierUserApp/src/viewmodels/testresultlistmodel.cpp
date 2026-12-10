@@ -65,13 +65,7 @@ QVariant TestResultListModel::data(const QModelIndex &index, int role) const
     case HeaderRole: return model->header();
     case SubHeaderRole: return model->subHeader();
     case DateSubHeaderRole: return model->dateSubHeader();
-    /**
-     * @brief Handles from value.
-     */
     case TableRole: return QVariant::fromValue(model->table());
-    /**
-     * @brief Handles from value.
-     */
     case ChartData: return QVariant::fromValue(model->chartData());
     case TestInfoRole: return model->testInfo();
     case GradeMatchRole:return model->gradeMatch();

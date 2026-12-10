@@ -114,9 +114,6 @@ SettingsPage{
             }
 
 
-            for (let m = 0;  m < trampLibrariesModel.count; m++){
-                console.log("TRAMP MODEL:",m,String( trampLibrariesModel.get(m).name ) )
-            }
             trampPopup.open()
         }
 
@@ -222,11 +219,11 @@ SettingsPage{
             textColor: Styles.color.pureBlack
             onBackClicked: {
                 gradeMatchPage.saveChanges()
-                mainApp.pageManager.popAction()
+                AppShell.pageManager.popAction()
             }
             onCloseClicked: {
                 gradeMatchPage.saveChanges()
-                mainApp.pageManager.popAction()
+                AppShell.pageManager.popAction()
             }
         }
 
@@ -269,48 +266,21 @@ SettingsPage{
                     }
                 }
 
-                Rectangle {
+                FlatButton {
                     width: parent.width
                     height: Styles.theme.scaleHeight(58)
-                    color: Styles.color.transparent
-
-                    AppText {
-                        anchors {
-                            left: parent.left
-                            leftMargin: Styles.item.leftMargin
-                            verticalCenter: parent.verticalCenter
-                        }
-                        text: { var libraries = gradeMatchPage.selectedGradeLibraries
-                            if (libraries.length === 0)
-                                return qsTr("Select Grade Library")
-                            if (libraries.length === 1)
-                                return libraries[0]
-                            return qsTr("Multiple")
-                        }
-
-                        color: Styles.theme.darkShade
-                        font.pixelSize: Styles.fontSize.item
+                    isSection: true
+                    isLast: true
+                    label: {
+                        var libraries = gradeMatchPage.selectedGradeLibraries
+                        if (libraries.length === 0)
+                            return qsTr("Select Grade Library")
+                        if (libraries.length === 1)
+                            return libraries[0]
+                        return qsTr("Multiple")
                     }
-
-                    AppText {
-                        anchors {
-                            right: parent.right
-                            rightMargin: Styles.item.leftMargin
-                            verticalCenter: parent.verticalCenter
-                        }
-
-                        text: ">"
-                        color: Styles.color.pureBlackColor
-                        font.pixelSize: Styles.theme.scaleHeight(22)
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-
-                        onClicked: {
-                            AppInterface.analysis.getGradeLibrariesList()
-                        }
-                    }
+                    iconName: Styles.icons.rightArrow
+                    onClicked: AppInterface.analysis.getGradeLibrariesList()
                 }
 
                 Rectangle {
@@ -331,55 +301,26 @@ SettingsPage{
                     }
                 }
 
-                Rectangle {
+                FlatButton {
                     width: parent.width
                     height: Styles.theme.scaleHeight(58)
-                    color: Styles.color.transparent
-
-                    AppText {
-                        anchors {
-                            left: parent.left
-                            leftMargin: Styles.item.leftMargin
-                            verticalCenter: parent.verticalCenter
+                    isSection: true
+                    isLast: true
+                    label: {
+                        var value = ""
+                        if (gradeMatchPage.currentPageData && gradeMatchPage.currentPageData.gradeMatchOptions) {
+                            value = gradeMatchPage.currentPageData.gradeMatchOptions.trampLibrary
                         }
-
-                        text: {
-                            var value = ""
-                            if (gradeMatchPage.currentPageData && gradeMatchPage.currentPageData.gradeMatchOptions) {
-                                value = currentPageData.gradeMatchOptions.trampLibrary
-                            }
-                            if (value === undefined ||value === null ||String(value).trim() === "") {
-                                value = selectedTrampLibrary
-                            }
-                            if (value === undefined || value === null || String(value).trim() === "") {
-                                return qsTr("None")
-                            }
-                            return String(value)
+                        if (value === undefined || value === null || String(value).trim() === "") {
+                            value = gradeMatchPage.selectedTrampLibrary
                         }
-
-                        color: Styles.theme.darkShade
-                        font.pixelSize: Styles.fontSize.item
+                        if (value === undefined || value === null || String(value).trim() === "") {
+                            return qsTr("None")
+                        }
+                        return String(value)
                     }
-
-                    AppText {
-                        anchors {
-                            right: parent.right
-                            rightMargin: Styles.item.leftMargin
-                            verticalCenter: parent.verticalCenter
-                        }
-
-                        text: "☷"
-                        color: Styles.color.pureBlackColor
-                        font.pixelSize: Styles.theme.scaleHeight(24)
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-
-                        onClicked: {
-                            AppInterface.analysis.getTrampLibrariesList()
-                        }
-                    }
+                    iconName: Styles.icons.list
+                    onClicked: AppInterface.analysis.getTrampLibrariesList()
                 }
 
                 Rectangle {
@@ -400,43 +341,17 @@ SettingsPage{
                     }
                 }
 
-                Rectangle {
+                FlatButton {
                     width: parent.width
                     height: Styles.theme.scaleHeight(58)
-                    color: Styles.color.transparent
-
-                    AppText {
-                        anchors {
-                            left: parent.left
-                            leftMargin: Styles.item.leftMargin
-                            verticalCenter: parent.verticalCenter
-                        }
-
-                        text: gradeMatchPage.currentPageData && gradeMatchPage.currentPageData.gradeMatchOptions && gradeMatchPage.currentPageData.gradeMatchOptions.gradeCompare? gradeMatchPage.currentPageData.gradeMatchOptions.gradeCompare.selected : ""
-                        color: Styles.theme.darkShade
-                        font.pixelSize: Styles.fontSize.item
-                    }
-
-                    AppText {
-                        anchors {
-                            right: parent.right
-                            rightMargin: Styles.item.leftMargin
-                            verticalCenter: parent.verticalCenter
-                        }
-
-                        text: "☷"
-                       color: Styles.color.pureBlackColor
-                        font.pixelSize: Styles.theme.scaleHeight(24)
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-
-                        onClicked: {
-                            gradeMatchPage.loadGradeCompare()
-                            gradeComparePopup.selectedValue = gradeMatchPage.currentPageData && gradeMatchPage.currentPageData.gradeMatchOptions && gradeMatchPage.currentPageData.gradeMatchOptions.gradeCompare ? String( gradeMatchPage.currentPageData.gradeMatchOptions.gradeCompare.selected) : ""
-                            gradeComparePopup.open()
-                        }
+                    isSection: true
+                    isLast: true
+                    label: gradeMatchPage.currentPageData && gradeMatchPage.currentPageData.gradeMatchOptions && gradeMatchPage.currentPageData.gradeMatchOptions.gradeCompare ? gradeMatchPage.currentPageData.gradeMatchOptions.gradeCompare.selected : ""
+                    iconName: Styles.icons.list
+                    onClicked: {
+                        gradeMatchPage.loadGradeCompare()
+                        gradeComparePopup.selectedValue = gradeMatchPage.currentPageData && gradeMatchPage.currentPageData.gradeMatchOptions && gradeMatchPage.currentPageData.gradeMatchOptions.gradeCompare ? String(gradeMatchPage.currentPageData.gradeMatchOptions.gradeCompare.selected) : ""
+                        gradeComparePopup.open()
                     }
                 }
 
@@ -458,42 +373,14 @@ SettingsPage{
                     }
                 }
 
-                Rectangle {
+                FlatButton {
                     width: parent.width
                     height: Styles.theme.scaleHeight(58)
-                    color: Styles.color.transparent
-
-                    AppText {
-                        anchors {
-                            left: parent.left
-                            leftMargin: Styles.item.leftMargin
-                            verticalCenter: parent.verticalCenter
-                        }
-
-                        text: gradeMatchPage.currentPageData && gradeMatchPage.currentPageData.gradeMatchOptions && gradeMatchPage.currentPageData.gradeMatchOptions.passFail ? gradeMatchPage.currentPageData.gradeMatchOptions.passFail.grade : ""
-                        color: Styles.theme.darkShade
-                        font.pixelSize: Styles.fontSize.item
-                    }
-
-                    AppText {
-                        anchors {
-                            right: parent.right
-                            rightMargin: Styles.item.leftMargin
-                            verticalCenter: parent.verticalCenter
-                        }
-
-                        text: ">"
-                        color: Styles.color.pureBlackColor
-                        font.pixelSize: Styles.theme.scaleHeight(28)
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-
-                        onClicked: {
-                            AppInterface.analysis.getGradeListByBase()
-                        }
-                    }
+                    isSection: true
+                    isLast: true
+                    label: gradeMatchPage.currentPageData && gradeMatchPage.currentPageData.gradeMatchOptions && gradeMatchPage.currentPageData.gradeMatchOptions.passFail ? gradeMatchPage.currentPageData.gradeMatchOptions.passFail.grade : ""
+                    iconName: Styles.icons.rightArrow
+                    onClicked: AppInterface.analysis.getGradeListByBase()
                 }
 
                 Rectangle {
@@ -1444,8 +1331,8 @@ SettingsPage{
                     onClicked: {
                         trampPopup.selectedIndex = trampRow.index
                         gradeMatchPage.selectedTrampLibrary = String(trampRow.name)
-                        if (!currentPageData.gradeMatchOptions)
-                            currentPageData.gradeMatchOptions = {}
+                        if (!gradeMatchPage.currentPageData.gradeMatchOptions)
+                            gradeMatchPage.currentPageData.gradeMatchOptions = {}
 
                         currentPageData.gradeMatchOptions.trampLibrary = selectedTrampLibrary
                         refreshCurrentPageData()
@@ -1682,7 +1569,6 @@ SettingsPage{
             gradeBaseModel.clear()
             let gradeData = AppInterface.settings.gradeListByBase
             if (!gradeData) {
-                console.log("PASS FAIL: gradeListByBase is empty")
                 return
             }
 
@@ -1720,45 +1606,22 @@ SettingsPage{
 
                 model: gradeBaseModel
 
-                delegate: Rectangle {
+                delegate: FlatButton {
                     id: baseRow
                     required property string baseName
                     required property var sourceKey
 
                     width: gradeBaseList.width
                     height: Styles.theme.scaleHeight(55)
-                    color: Styles.color.darkCerulean
                     radius: 2
-                    AppText {
-                        anchors.left: parent.left
-                        anchors.leftMargin: Styles.item.leftMargin
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: baseRow.baseName
-                        color: Styles.color.textLight
-                        font {
-                            family: Styles.font.family
-                            pixelSize: Styles.fontSize.item
-                        }
-                    }
-
-                    AppText {
-                        anchors.right: parent.right
-                        anchors.rightMargin: Styles.item.leftMargin
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: ">"
-                        color: Styles.color.textLight
-                        font {
-                            family: Styles.font.family
-                            pixelSize: Styles.theme.scaleHeight(25)
-                        }
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-
-                        onClicked: {
-                            passFailPopup.selectedBase = String(baseRow.sourceKey)
-                            gradeNamePopup.open()
-                        }
+                    isSelected: true
+                    isSection: true
+                    isLast: true
+                    label: baseRow.baseName
+                    iconName: Styles.icons.rightArrow
+                    onClicked: {
+                        passFailPopup.selectedBase = String(baseRow.sourceKey)
+                        gradeNamePopup.open()
                     }
                 }
             }
@@ -1843,51 +1706,30 @@ SettingsPage{
                 }
 
                 model: gradeNameModel
-                delegate: Rectangle {
+                delegate: FlatButton {
                     id: gradeNameRow
                     required property string gradeName
 
                     width: gradeNameList.width
-                    height:Styles.theme.scaleHeight(55)
-                    color:Styles.color.darkCerulean
+                    height: Styles.theme.scaleHeight(55)
                     radius: 2
-                    AppText {
-                        anchors.left: parent.left
-                        anchors.leftMargin: Styles.item.leftMargin
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: gradeNameRow.gradeName
-                        color:Styles.color.textLight
-
-                        font {
-                            family:Styles.font.family
-                            pixelSize: Styles.fontSize.item
+                    isSelected: true
+                    isSection: true
+                    isLast: true
+                    label: gradeNameRow.gradeName
+                    iconName: Styles.icons.rightArrow
+                    onClicked: {
+                        let options = gradeMatchPage.currentPageData.gradeMatchOptions
+                        if (!options) {
+                            options = {}
+                            gradeMatchPage.currentPageData.gradeMatchOptions = options
                         }
-                    }
-
-                    AppText {
-                        anchors.right: parent.right
-                        anchors.rightMargin:20
-                        anchors.verticalCenter:parent.verticalCenter
-                        text: ">"
-                        color:Styles.color.textLight
-                        font.pixelSize:Styles.theme.scaleHeight(25)
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked:
-                        {
-                            let selectedGrade =String(gradeNameRow.gradeName)
-                            if (!gradeMatchPage.currentPageData.gradeMatchOptions)
-                                currentPageData.gradeMatchOptions = {}
-
-                            if (!currentPageData.gradeMatchOptions.passFail)
-                                currentPageData.gradeMatchOptions.passFail = {}
-
-                            currentPageData.gradeMatchOptions.passFail.grade = selectedGrade
-                            refreshCurrentPageData()
-                            gradeNamePopup.close()
-                            passFailPopup.close()
-                        }
+                        if (!options.passFail)
+                            options.passFail = {}
+                        options.passFail.grade = String(gradeNameRow.gradeName)
+                        gradeMatchPage.refreshCurrentPageData()
+                        gradeNamePopup.close()
+                        passFailPopup.close()
                     }
                 }
             }

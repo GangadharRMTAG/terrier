@@ -135,11 +135,11 @@ SettingsPage {
             textColor: Styles.color.pureBlack
             onBackClicked: {
                 testInfoField.saveChanges()
-                mainApp.pageManager.popAction()
+                AppShell.pageManager.popAction()
             }
             onCloseClicked: {
                 testInfoField.saveChanges()
-                mainApp.pageManager.popAction()
+                AppShell.pageManager.popAction()
             }
         }
 
@@ -316,6 +316,14 @@ SettingsPage {
                                          * @param text New field value.
                                          */
                                         signal dataChanged(var text)
+
+                                        Connections {
+                                            target: testValueLoader.item
+                                            ignoreUnknownSignals: true
+                                            function onValueEdited(text) {
+                                                testValueLoader.dataChanged(text)
+                                            }
+                                        }
                                         width: parent.width - testInfoField.textWSize - parent.spacing
                                         sourceComponent: (fieldRow.model.dataType === "fixedList") ? dropDownField : (fieldRow.model.dataType === "autoInc") ? autoIncField : textField
                                         onLoaded: {
@@ -457,7 +465,12 @@ SettingsPage {
                 border.width: 1
                 radius: Styles.theme.scaleHeight(2)
             }
-            onTextChanged: dataChanged(textKey.text)
+            /**
+             * @brief Emitted when the user edits the value.
+             * @param text New value.
+             */
+            signal valueEdited(var text)
+            onTextEdited: textKey.valueEdited(textKey.text)
         }
     }
 
@@ -467,8 +480,13 @@ SettingsPage {
             id: fixedList
             width: templateDropDown.width * 0.5
             height: Styles.theme.scaleHeight(44)
+            /**
+             * @brief Emitted when the user picks a value.
+             * @param text Selected value.
+             */
+            signal valueEdited(var text)
             onActivated: function (i) {
-                dataChanged(model[i] !== undefined ? model[i] : currentText)
+                fixedList.valueEdited(fixedList.model[i] !== undefined ? fixedList.model[i] : fixedList.currentText)
             }
             background: Rectangle {
                 color: Styles.color.dropDownClose

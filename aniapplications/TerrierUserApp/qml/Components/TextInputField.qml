@@ -30,8 +30,6 @@ FocusScope {
     property alias validator: textComp.validator // supports basic input validation
     /** @brief Input method hints for the (virtual) keyboard. */
     property int inputMethodHints: 0
-    /** @brief Capitalisation of the text. */
-    property alias capitalize: textComp.font.capitalization
     /** @brief Maximum number of characters. */
     property alias maximumLength: textComp.maximumLength
     /** @brief Text shown while the field is empty. */
@@ -44,8 +42,6 @@ FocusScope {
     property alias horizontalAlignment: textComp.horizontalAlignment
     /** @brief Allows selecting text with the mouse. */
     property alias selection: textComp.selectByMouse
-    /** @brief Inner margin of the field. */
-    property int marginValue: 5
     /** @brief Background rectangle, for styling from outside. */
     property alias bgRect: inputField1
 
@@ -100,7 +96,8 @@ FocusScope {
 
         onActiveFocusChanged: {
             if(activeFocus) {
-                mainWindow.currentTextField = textComp
+                if (AppShell.window)
+                    AppShell.window.currentTextField = textComp
                 textInputField.clicked()
                 Qt.inputMethod.show()
                 if (textComp.inputMethodHints === Qt.ImhFormattedNumbersOnly ||

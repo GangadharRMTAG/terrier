@@ -107,7 +107,7 @@ public:
      */
     Q_INVOKABLE QVariant activeNotesTemplate(const QString &templateName) const;
     /**
-     * @brief Stores the content of a notes template and emits notesTemplateChanged().
+     * @brief Stores the content of a notes template.
      * @param templateName Template name.
      * @param templateData Template data.
      */
@@ -295,10 +295,6 @@ signals:
      * @brief Emitted when pdfTemplateList changes.
      */
     void pdfTemplateListChanged();
-    /**
-     * @brief Emitted when the content of a notes template is stored.
-     */
-    void notesTemplateChanged();
 
     /**
      * @brief Emitted when methodDisplay changes.

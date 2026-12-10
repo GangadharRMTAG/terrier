@@ -33,8 +33,6 @@ Rectangle {
 
     /** @brief Optional icon glyph shown before the label. */
     property string labelImg: ""
-    /** @brief Marks the row as the currently connected network. */
-    property bool isCurrentNetwork: false
     /** @brief Emitted when the button is clicked (not while disabled). */
     signal clicked()
     /** @c true while the button is pressed. */
@@ -51,9 +49,6 @@ Rectangle {
     property bool isSection: false
     /** @brief Left padding of the label; smaller for section rows. */
     readonly property int hPadding: isSection ? Styles.theme.scaleWidth(16) : Styles.theme.scaleWidth(48)
-
-    /** @brief Theme-aware grey used when the button is disabled. */
-    readonly property color disabledColor: Styles.color.disabledGray
 
     // Grey background for disabled rows (visible in both dark and light themes).
     color: disabled ? Styles.color.disabledBg : (isSelected ? Styles.color.darkCerulean : Styles.color.transparent)
@@ -130,7 +125,7 @@ Rectangle {
 
     MouseArea {
         id: idMouse
-        enabled: flatRect.enabled
+        enabled: flatRect.enabled && !flatRect.disabled
         anchors.fill: parent
         clip: true
         onClicked: {
@@ -138,23 +133,6 @@ Rectangle {
             growRect.y = flatRect.height / 2
             growRect.opacity = 1
             growAnim.start()
-        }
-        onPressAndHold: {
-            let text = ""
-            if(idSetting.truncated) {
-                if(flatRect.label !== undefined) {
-                    text = flatRect.label
-                }
-            }
-            if(idSubSetting.truncated) {
-                if(text !== "") {
-                    text += "\n"
-                }
-                if(flatRect.subLabel !== undefined) {
-                    text += flatRect.subLabel
-                }
-            }
-            // mainWindow.toolTip.setToolTip(parent, text, true)
         }
         Rectangle {
             id: growRect

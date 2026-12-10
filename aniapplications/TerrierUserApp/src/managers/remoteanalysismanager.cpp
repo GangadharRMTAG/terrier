@@ -6,31 +6,36 @@
  */
 
 #include "include/managers/remoteanalysismanager.h"
-#include "include/transport/qWebSocketClient.h"
+#include "include/transport/middlewareclient.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
+#include <QLoggingCategory>
+
+namespace {
+Q_LOGGING_CATEGORY(lcAnalysis, "terrier.analysis")
+} // namespace
 
 /**
  * @brief Creates the manager and subscribes to the transport's messages, state and errors.
  */
-RemoteAnalysisManager::RemoteAnalysisManager(QWebSocketClient *xrfclient, QObject *parent)
+RemoteAnalysisManager::RemoteAnalysisManager(MiddlewareClient *xrfclient, QObject *parent)
     : QObject(parent)
     , m_xrfclient(xrfclient)
 {
     if (!m_xrfclient)
         return;
 
-    connect(m_xrfclient, &QWebSocketClient::jsonReceived,
-            this, &RemoteAnalysisManager::applyRingoPayload);
-    connect(m_xrfclient, &QWebSocketClient::connectedChanged,
+    connect(m_xrfclient, &MiddlewareClient::jsonReceived,
+            this, &RemoteAnalysisManager::applyMiddlewarePayload);
+    connect(m_xrfclient, &MiddlewareClient::connectedChanged,
             this, &RemoteAnalysisManager::middlewareConnectedChanged);
-    connect(m_xrfclient, &QWebSocketClient::handshakeReady, this, [this]() {
+    connect(m_xrfclient, &MiddlewareClient::handshakeReady, this, [this]() {
         loadInitialData();
     });
-    connect(m_xrfclient, &QWebSocketClient::errorOccurred,
+    connect(m_xrfclient, &MiddlewareClient::errorOccurred,
             this, &RemoteAnalysisManager::setLastError);
 }
 
@@ -104,9 +109,6 @@ void RemoteAnalysisManager::sort(int role, Qt::SortOrder order)
     for (Model *item : m_results) {
         auto table = item->table();
 
-        /**
-         * @brief Handles sort.
-         */
         std::sort(table.begin(), table.end(),
                   [role, order](const QVariantMap &a, const QVariantMap &b) {
 
@@ -137,7 +139,7 @@ void RemoteAnalysisManager::sort(int role, Qt::SortOrder order)
 }
 
 /**
- * @brief Sorts all chemistry tables by
+ * @brief Sorts all chemistry tables by @p role, toggling the order when the same column is sorted again.
  */
 void RemoteAnalysisManager::sortTable(int role)
 {
@@ -242,7 +244,7 @@ Model *RemoteAnalysisManager::createModelFromJson(const QJsonObject &source)
 {
     auto *result = new Model(this);
     if (!result->fromJsonObject(source))
-        qWarning() << "createModelFromJson: result object has invalid field types:"
+        qCWarning(lcAnalysis) << "createModelFromJson: result object has invalid field types:"
                    << QJsonDocument(source).toJson(QJsonDocument::Compact);
     return result;
 }
@@ -268,11 +270,9 @@ void RemoteAnalysisManager::loadInitialSnapshot(const QJsonObject &snapshot)
     qDeleteAll(m_results);
     m_results.clear();
 
-    qDebug() << "===== Full Snapshot Received =====";
-    // qDebug().noquote() << QJsonDocument(snapshot).toJson(QJsonDocument::Indented);
+    qCDebug(lcAnalysis) << "Full snapshot received";
 
     const QJsonArray results = snapshot.value(QStringLiteral("results")).toArray();
-    // qDebug() << "Results count =" << results.size();
 
     m_results = createModelsFromJsonArray(results);
     applySortMetadata(snapshot);
@@ -293,7 +293,7 @@ void RemoteAnalysisManager::appendOlderSnapshot(const QJsonObject &snapshot)
         createModelsFromJsonArray(snapshot.value(QStringLiteral("results")).toArray());
     const int deleteCount = snapshot.value(QStringLiteral("deleteCount")).toInt(0);
 
-    qDebug() << "appendOlderSnapshot: insert =" << newModels.size()
+    qCDebug(lcAnalysis) << "appendOlderSnapshot: insert =" << newModels.size()
              << "deleteCount =" << deleteCount;
 
     if (!newModels.isEmpty()) {
@@ -327,7 +327,7 @@ void RemoteAnalysisManager::prependNewerSnapshot(const QJsonObject &snapshot)
     const QList<Model *> newModels = createModelsFromJsonArray(snapshot.value(QStringLiteral("results")).toArray());
     const int deleteCount = snapshot.value(QStringLiteral("deleteCount")).toInt(0);
 
-    qDebug() << "prependNewerSnapshot: insert =" << newModels.size()
+    qCDebug(lcAnalysis) << "prependNewerSnapshot: insert =" << newModels.size()
              << "deleteCount =" << deleteCount;
 
     if (!newModels.isEmpty()) {
@@ -413,7 +413,7 @@ QVariantMap RemoteAnalysisManager::actionsData() const
 /**
  * @brief Checks whether the logged-in user may see an action.
  */
-bool RemoteAnalysisManager::hasActionPermission(QString actionID) const
+bool RemoteAnalysisManager::hasActionPermission(const QString &actionID) const
 {
     if (actionID.isEmpty())
         return true;
@@ -442,7 +442,7 @@ bool RemoteAnalysisManager::hasActionPermission(QString actionID) const
 }
 
 /**
- * @brief Checks whether an actions list contains
+ * @brief Checks whether an actions list contains @p actionID.
  */
 bool RemoteAnalysisManager::checkActionsList(const QVariantList &actions, const QString &actionID)
 {
@@ -463,7 +463,7 @@ bool RemoteAnalysisManager::checkActionsList(const QVariantList &actions, const 
 /**
  * @brief Checks whether an action is listed but disabled for the logged-in user.
  */
-bool RemoteAnalysisManager::isActionDisabled(QString actionID) const
+bool RemoteAnalysisManager::isActionDisabled(const QString &actionID) const
 {
     if (actionID.isEmpty() || !m_isLoggedIn || m_actionsData.isEmpty())
         return false;
@@ -495,7 +495,7 @@ bool RemoteAnalysisManager::isActionDisabled(QString actionID) const
 
 
 /**
- * @brief Removes
+ * @brief Removes up to @p count results from the front (newest end) once more than a page is loaded.
  */
 void RemoteAnalysisManager::trimFront(int count)
 {
@@ -514,7 +514,7 @@ void RemoteAnalysisManager::trimFront(int count)
 }
 
 /**
- * @brief Removes
+ * @brief Removes up to @p count results from the back (oldest end) once more than a page is loaded.
  */
 void RemoteAnalysisManager::trimBack(int count)
 {
@@ -539,21 +539,21 @@ void RemoteAnalysisManager::trimBack(int count)
 /**
  * @brief Dispatches one middleware message by command id / content.
  */
-void RemoteAnalysisManager::applyRingoPayload(const QJsonObject &payload)
+void RemoteAnalysisManager::applyMiddlewarePayload(const QJsonObject &payload)
 {
-    // qDebug().noquote() << QJsonDocument(payload).toJson(QJsonDocument::Indented);
 
-    const int commandId = payload.value(QStringLiteral("commandId")).toInt(-1);
+    const auto commandId = static_cast<MiddlewareCommand>(
+        payload.value(QStringLiteral("commandId")).toInt(static_cast<int>(MiddlewareCommand::Invalid)));
     QJsonObject params = payload.value(QStringLiteral("params")).toObject();
     if (params.isEmpty())
         params = payload;
 
-    if (commandId == 101 || params.contains(QStringLiteral("testResult"))) {
+    if (commandId == MiddlewareCommand::GetTestResult || params.contains(QStringLiteral("testResult"))) {
         m_fetchInFlight = false;
         const QJsonObject testResult = params.value(QStringLiteral("testResult")).toObject();
         if (testResult.isEmpty()) {
             if (m_results.isEmpty())
-                setLastError(QStringLiteral("Ringo payload missing params.testResult"));
+                setLastError(QStringLiteral("Test result message is missing params.testResult"));
             pumpFetchQueue();
             return;
         }
@@ -576,7 +576,7 @@ void RemoteAnalysisManager::applyRingoPayload(const QJsonObject &payload)
         return;
     }
 
-    if (commandId == 110 || params.contains(QStringLiteral("tidInfo")) || params.contains(QStringLiteral("testIds"))) {
+    if (commandId == MiddlewareCommand::GetLatestTestIds || params.contains(QStringLiteral("tidInfo")) || params.contains(QStringLiteral("testIds"))) {
 
         const QList<int> ids = extractTestIds(params);
 
@@ -591,7 +591,7 @@ void RemoteAnalysisManager::applyRingoPayload(const QJsonObject &payload)
         pumpFetchQueue();
         return;
     }
-    if (commandId == 701)
+    if (commandId == MiddlewareCommand::GetMethodList)
     {
         QJsonArray methodList = params.value("methodList").toArray();
 
@@ -607,21 +607,20 @@ void RemoteAnalysisManager::applyRingoPayload(const QJsonObject &payload)
         return;
     }
 
-    if (commandId == 771) {
+    if (commandId == MiddlewareCommand::GetTestTime) {
         emit beamConfigurationReceived(params);
         return;
     }
 
-    if (commandId == 747) {
+    if (commandId == MiddlewareCommand::GetMultipleTestSettings) {
         emit multipleTestSettingsReceived(params);
         return;
     }
 
-    if (commandId == 301) {
+    if (commandId == MiddlewareCommand::Login) {
         const int errorCode =payload.value(QStringLiteral("error")).toObject().value(QStringLiteral("errorCode")).toInt();
 
         if (errorCode != 0) {
-            // qDebug() << "Login failed. Error code:" << errorCode;
             emit invalidPassword();
             return;
         }
@@ -642,14 +641,14 @@ void RemoteAnalysisManager::applyRingoPayload(const QJsonObject &payload)
         m_xrfclient->getLatestTestIds(m_pageSize);
     }
 
-    if(commandId == 739){
+    if (commandId == MiddlewareCommand::GetMethodDisplay){
         emit methodDisplayReceived(params);
     }
 
-    if(commandId == 779){
+    if (commandId == MiddlewareCommand::GetExportSettings){
         emit exportSettingsChanged(params);
     }
-    if(commandId == 789){
+    if (commandId == MiddlewareCommand::GetNotesTemplateList){
         const QJsonArray array = params.value(QStringLiteral("tifTemplateList")).toArray();
         QStringList list;
         for (const QJsonValue &value : array)
@@ -667,7 +666,7 @@ void RemoteAnalysisManager::applyRingoPayload(const QJsonObject &payload)
         return;
     }
 
-    if(commandId == 790){
+    if (commandId == MiddlewareCommand::GetNotesTemplate){
         QString templateName = params.value(QStringLiteral("templateName")).toString();
         if (templateName.isEmpty())
             return;
@@ -677,46 +676,43 @@ void RemoteAnalysisManager::applyRingoPayload(const QJsonObject &payload)
         return;
     }
 
-    if (commandId == 818) {
-
-        if (commandId == 818) {
-            QJsonArray templateArray =params.value(QStringLiteral("templateList")).toArray();
-            QStringList templates;
-            for (const QJsonValue &value : templateArray) {
-                if (value.isString())
-                    templates.append(value.toString());
-            }
-            qDebug() << "PDF Template List:" << templates;
-            emit pdfTemplateListReceived(templates);
-            return;
+    if (commandId == MiddlewareCommand::GetPdfTemplateList) {
+        const QJsonArray templateArray = params.value(QStringLiteral("templateList")).toArray();
+        QStringList templates;
+        for (const QJsonValue &value : templateArray) {
+            if (value.isString())
+                templates.append(value.toString());
         }
+        qCDebug(lcAnalysis) << "PDF template list:" << templates;
+        emit pdfTemplateListReceived(templates);
+        return;
     }
-    if(commandId == 781){
+    if (commandId == MiddlewareCommand::GetExportTemplateList){
         QJsonArray array =params.value("exportTemplates").toArray();
         QStringList templates;
         for(const QJsonValue &value : array){
             if(value.isString())
                 templates.append(value.toString());
         }
-        qDebug() << "Export Template List:" << templates;
+        qCDebug(lcAnalysis) << "Export template list:" << templates;
         emit exportTemplateListReceived(templates);
         return;
     }
 
-    if(commandId == 769){
+    if (commandId == MiddlewareCommand::GetNotesFieldSettings){
         emit notesSettingsReceived(params);
     }
 
-    if(commandId == 614){
-        batchModeTemplateListReceived(params);
+    if (commandId == MiddlewareCommand::GetBatchModeTemplateList){
+        emit batchModeTemplateListReceived(params);
     }
 
-    if(commandId == 317){
+    if (commandId == MiddlewareCommand::GetUserList){
         QStringList userIdList =params.value(QStringLiteral("userIdList")).toString().split(',', Qt::SkipEmptyParts);
         emit userListReceived(userIdList);
     }
 
-    if (commandId == 403){
+    if (commandId == MiddlewareCommand::CurrentSettingsDataChanged){
 
         handleActionsData(params, payload);
 
@@ -733,7 +729,6 @@ void RemoteAnalysisManager::applyRingoPayload(const QJsonObject &payload)
 
             emit elementOrderReceived(elementOrder);
 
-            //qDebug().noquote() << "ELEMENT ORDER RECEIVED:" << QJsonDocument(elementOrder).toJson(QJsonDocument::Indented);
 
         }
         QJsonValue roiValue =
@@ -745,66 +740,57 @@ void RemoteAnalysisManager::applyRingoPayload(const QJsonObject &payload)
         }
 
         if (roiValue.isObject()) {
-            //qDebug().noquote()<< "REGIONS OF INTEREST RECEIVED:"<< QJsonDocument(roiValue.toObject()).toJson(QJsonDocument::Indented);
             emit regionsOfInterestReceived(roiValue.toObject());
         }
     }
 
-    if(commandId == 750){
+    if (commandId == MiddlewareCommand::GetUserFactorTemplateList){
         QStringList userFactorTemplateList = params.value(QStringLiteral("userFactorTemplateList")).toString().split(',', Qt::SkipEmptyParts);
         emit userFactorTemplateListReceived(userFactorTemplateList);
     }
 
-    if(commandId == 757){
+    if (commandId == MiddlewareCommand::GetActiveUserFactor){
         QString activeTemplate = params.value(QStringLiteral("name")).toString();
         emit activeTemplateReceived(activeTemplate);
     }
 
-    if(commandId == 751){
+    if (commandId == MiddlewareCommand::GetUserFactorTemplate){
         emit sampleRegionTableReceived(params);
     }
 
-    if (commandId == 744) {
-        qDebug().noquote()
-        << "GRADE MATCH SETTINGS RECEIVED:"
-        << QJsonDocument(params).toJson(QJsonDocument::Compact);
+    if (commandId == MiddlewareCommand::GetGradeMatchSettings) {
+        qCDebug(lcAnalysis).noquote() << "Grade match settings received:" << QJsonDocument(params).toJson(QJsonDocument::Compact);
 
         emit gradeMatchSettingsReceived(params);
     }
 
-    if (commandId == 723) {
+    if (commandId == MiddlewareCommand::GetGradeListByBase) {
 
-        qDebug().noquote()
-        << "GRADE LIST RECEIVED:"<< QJsonDocument(params).toJson(QJsonDocument::Compact);
+        qCDebug(lcAnalysis).noquote() << "Grade list received:" << QJsonDocument(params).toJson(QJsonDocument::Compact);
 
         emit gradeListByBaseReceived(params);
 
         return;
     }
 
-    if (commandId == 722) {
+    if (commandId == MiddlewareCommand::GetGradeLibrariesList) {
 
-        qDebug().noquote()
-        << "GRADE LIBRARIES RECEIVED:"
-        << QJsonDocument(params).toJson(QJsonDocument::Compact);
+        qCDebug(lcAnalysis).noquote() << "Grade libraries received:" << QJsonDocument(params).toJson(QJsonDocument::Compact);
 
         emit gradeLibrariesReceived(params);
 
         return;
     }
 
-    if (commandId == 725) {
+    if (commandId == MiddlewareCommand::GetTrampLibrariesList) {
 
-        qDebug().noquote()
-        << "TRAMP LIBRARIES RECEIVED:"
-        << QJsonDocument(params).toJson(QJsonDocument::Compact);
+        qCDebug(lcAnalysis).noquote() << "Tramp libraries received:" << QJsonDocument(params).toJson(QJsonDocument::Compact);
 
         emit trampLibrariesReceived(params);
 
         return;
     }
 
-    // qDebug() << "RingoAnalysisManager: ignoring commandId" << commandId;
 }
 
 /**
@@ -821,68 +807,11 @@ void RemoteAnalysisManager::handleActionsData(const QJsonObject &params,
     if (!actionsValue.isObject())
         return;
 
-
-    // qDebug().noquote() <<"all Data"<< QJsonDocument(payload).toJson(QJsonDocument::Indented);
     const QVariantMap map = actionsValue.toObject().toVariantMap();
     if (map != m_actionsData) {
         m_actionsData = map;
         emit actionsDataChanged();
     }
-
-    // Collect every actionID the middleware allows for this login so we can
-    // verify why a menu row shows or hides.
-    QStringList ids;
-    const QVariantList tray = map.value(QStringLiteral("mainTrayActions")).toList();
-    for (const QVariant &groupV : tray) {
-        const QVariantList subGroups = groupV.toMap()
-        .value(QStringLiteral("subGroups")).toList();
-        if (subGroups.isEmpty()) {
-            const QVariantList flat = groupV.toMap()
-            .value(QStringLiteral("actions")).toList();
-            for (const QVariant &aV : flat)
-                ids << aV.toMap().value(QStringLiteral("actionID")).toString();
-        }
-        for (const QVariant &sgV : subGroups) {
-            const QVariantList actions = sgV.toMap()
-            .value(QStringLiteral("actions")).toList();
-            for (const QVariant &aV : actions)
-                ids << aV.toMap().value(QStringLiteral("actionID")).toString();
-        }
-    }
-    ids.removeAll(QString());
-    ids.sort();
-    // qDebug().noquote() << "actionsData mainTray IDs:" << ids;
-
-    // Dump each action with its status so it is obvious in the logs which
-    // rows are enabled vs disabled (status false).
-    QStringList statusPairs;
-    QStringList disabledIds;
-    const QVariantList trayDump = map.value(QStringLiteral("mainTrayActions")).toList();
-    for (const QVariant &groupV : trayDump) {
-        const QVariantMap group = groupV.toMap();
-        QString groupName = group.value(QStringLiteral("groupHeading")).toString();
-        if (groupName.isEmpty())
-            groupName = group.value(QStringLiteral("group")).toString();
-        const QVariantList subGroups = group.value(QStringLiteral("subGroups")).toList();
-        QVariantList actions;
-        if (subGroups.isEmpty())
-            actions = group.value(QStringLiteral("actions")).toList();
-        else
-            for (const QVariant &sgV : subGroups)
-                actions << sgV.toMap().value(QStringLiteral("actions")).toList();
-        for (const QVariant &aV : actions) {
-            const QVariantMap a = aV.toMap();
-            const QString id = a.value(QStringLiteral("actionID")).toString();
-            const bool st = a.value(QStringLiteral("status")).toBool();
-            statusPairs << QStringLiteral("%1[%2]=%3")
-                               .arg(id, groupName, st ? QStringLiteral("TRUE") : QStringLiteral("FALSE"));
-            if (!st)
-                disabledIds << id;
-        }
-    }
-    // qDebug().noquote() << "actionsData mainTray (id[group]=status):" << statusPairs;
-    disabledIds.sort();
-    // qDebug().noquote() << "actionsData raw sample:"<< QJsonDocument::fromVariant(trayDump.first()).toJson(QJsonDocument::Indented);
 }
 
 /**
@@ -1126,9 +1055,6 @@ Model *RemoteAnalysisManager::createModelFromTestResult(const QJsonObject &testR
 
     const QString testDateTimeStr = analysis.value(QStringLiteral("testDateTime")).toString();
     const QDateTime testDateTime =
-        /**
-         * @brief Handles from string.
-         */
         QDateTime::fromString(testDateTimeStr, QStringLiteral("yyyy-MM-dd HH:mm:ss.zzz"));
     const QString formattedDate = testDateTime.isValid()
                                       ? testDateTime.toString(QStringLiteral("MMM dd"))
@@ -1173,8 +1099,10 @@ Model *RemoteAnalysisManager::createModelFromTestResult(const QJsonObject &testR
 /**
  * @brief Switches the analysis method.
  */
-void RemoteAnalysisManager::setCurrentMethod(QString methodId)
+void RemoteAnalysisManager::setCurrentMethod(const QString &methodId)
 {
+    if (!m_xrfclient)
+        return;
     emit methodChanging();
     emit currentMethodIdChanged(methodId);
     m_xrfclient->setCurrentMethod(methodId);
@@ -1293,9 +1221,6 @@ void RemoteAnalysisManager::updateTestInfoTemplate(const QVariantMap &templateDa
     params.insert(QStringLiteral("templateName"),
                   templateData.value(QStringLiteral("templateName")).toString());
     params.insert(QStringLiteral("optionalTemplate"),
-                  /**
-                   * @brief Handles from variant.
-                   */
                   QJsonValue::fromVariant(templateData.value(QStringLiteral("optionalTemplate"))));
 
     m_xrfclient->updateTestInfoTemplate(params);
@@ -1339,7 +1264,8 @@ void RemoteAnalysisManager::setElementOrder(const QVariantMap &params)
  */
 void RemoteAnalysisManager::getExportSettings()
 {
-    m_xrfclient->getExportSettings();
+    if (m_xrfclient)
+        m_xrfclient->getExportSettings();
 }
 
 /**
@@ -1347,7 +1273,8 @@ void RemoteAnalysisManager::getExportSettings()
  */
 void RemoteAnalysisManager::getPDFTemplateList()
 {
-    m_xrfclient->getPDFTemplateList();
+    if (m_xrfclient)
+        m_xrfclient->getPDFTemplateList();
 }
 
 /**
@@ -1355,8 +1282,8 @@ void RemoteAnalysisManager::getPDFTemplateList()
  */
 void RemoteAnalysisManager::getExportTemplateList()
 {
-    m_xrfclient->getExportTemplateList();
-
+    if (m_xrfclient)
+        m_xrfclient->getExportTemplateList();
 }
 
 /**
@@ -1375,15 +1302,17 @@ void RemoteAnalysisManager::setExportSettings(const QVariantMap &params)
  */
 void RemoteAnalysisManager::getBatchModeTemplateList()
 {
-    m_xrfclient->getBatchModeTemplateList();
+    if (m_xrfclient)
+        m_xrfclient->getBatchModeTemplateList();
 }
 
 /**
  * @brief Logs a user in; the result arrives as loginSuccessful() or invalidPassword().
  */
-void RemoteAnalysisManager::login(QString userID, QString password, bool withSound,bool fullLogin)
+void RemoteAnalysisManager::login(const QString &userID, const QString &password, bool withSound, bool fullLogin)
 {
-    m_xrfclient->login(userID,password);
+    if (m_xrfclient)
+        m_xrfclient->login(userID, password, withSound, fullLogin);
 }
 
 /**
@@ -1391,9 +1320,12 @@ void RemoteAnalysisManager::login(QString userID, QString password, bool withSou
  */
 void RemoteAnalysisManager::logout()
 {
-    qDebug() << "Logout: clearing session data";
+    qCInfo(lcAnalysis) << "Logout: clearing session data";
+
+    emit dataAboutToReset();
 
     // Result/session data
+    qDeleteAll(m_results);
     m_results.clear();
     m_loadedTestIds.clear();
     m_fetchQueue.clear();
@@ -1424,13 +1356,11 @@ void RemoteAnalysisManager::logout()
     emit userTypeChanged();
     emit actionsDataChanged();
 
-    emit dataAboutToReset();
     emit dataReset();
     emit sortChanged();
     emit snapshotChanged();
     emit lastErrorChanged();
 
-    qDebug() << "Logout: session data cleared";
 }
 
 /**
@@ -1438,7 +1368,8 @@ void RemoteAnalysisManager::logout()
  */
 void RemoteAnalysisManager::refreshUserFactorsTemplateList()
 {
-    m_xrfclient->getUserFactorsTemplateList();
+    if (m_xrfclient)
+        m_xrfclient->getUserFactorsTemplateList();
 }
 
 /**
@@ -1446,7 +1377,8 @@ void RemoteAnalysisManager::refreshUserFactorsTemplateList()
  */
 void RemoteAnalysisManager::refreshActiveUserFactor()
 {
-    m_xrfclient->getActiveUserFactor();
+    if (m_xrfclient)
+        m_xrfclient->getActiveUserFactor();
 }
 
 /**
@@ -1462,7 +1394,7 @@ void RemoteAnalysisManager::getUserFactorTemplate(const QString &templateName)
 /**
  * @brief Saves the samples of a user factor template.
  */
-void RemoteAnalysisManager::updateUserFactorTemplate(QString templateName, const QVariantList &sampleArray)
+void RemoteAnalysisManager::updateUserFactorTemplate(const QString &templateName, const QVariantList &sampleArray)
 {
     if (!m_xrfclient || templateName.isEmpty())
         return;
@@ -1473,9 +1405,10 @@ void RemoteAnalysisManager::updateUserFactorTemplate(QString templateName, const
 /**
  * @brief Activates a user factor template.
  */
-void RemoteAnalysisManager::setActiveUserFactor(QString templateName)
+void RemoteAnalysisManager::setActiveUserFactor(const QString &templateName)
 {
-    m_xrfclient->setActiveUserFactor(templateName);
+    if (m_xrfclient)
+        m_xrfclient->setActiveUserFactor(templateName);
 }
 
 /**

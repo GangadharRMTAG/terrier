@@ -64,13 +64,11 @@ SettingsPage {
         }
         AppInterface.settings.exportSettings = cfg
         AppInterface.analysis.setExportSettings(cfg)
-        console.log("EXPORT SETTINGS:",JSON.stringify(cfg))
     }
 
     Connections {
         target: AppInterface.settings
         function onExportTemplateListChanged(){
-            console.log("EXPORT TEMPLATE LIST:",AppInterface.settings.exportTemplateList)
             if(exportPage.templatePopupRequested)
             {
                 Qt.callLater(function(){
@@ -81,7 +79,6 @@ SettingsPage {
             }
         }
         function onPdfTemplateListChanged(){
-            console.log("PDF TEMPLATE LIST:",AppInterface.settings.pdfTemplateList)
             if(exportPage.templatePopupRequested)
             {
                 Qt.callLater(function(){
@@ -145,7 +142,6 @@ SettingsPage {
                 checked: exportPage.selectedFileType === "CSV"
                 onClicked: {
                     exportPage.selectedFileType = "CSV"
-                    console.log("Selected File Type:",exportPage.selectedFileType)
                     fileTypePopup.close()
                 }
             }
@@ -156,7 +152,6 @@ SettingsPage {
                 checked: exportPage.selectedFileType === "PDF"
                 onClicked: {
                     exportPage.selectedFileType = "PDF"
-                    console.log("Selected File Type:",exportPage.selectedFileType)
                     exportPage.doSave()
                     fileTypePopup.close()
                 }
@@ -168,7 +163,6 @@ SettingsPage {
                 checked: exportPage.selectedFileType === "JSON"
                 onClicked: {
                     exportPage.selectedFileType = "JSON"
-                    console.log("Selected File Type:",exportPage.selectedFileType)
                     fileTypePopup.close()
                 }
             }
@@ -248,7 +242,6 @@ SettingsPage {
                             else {
                                 exportPage.selectedTemplate = templateDelegate.modelData
                             }
-                            console.log("Selected Template:",templateDelegate.modelData)
                             exportPage.doSave()
                             pdfTemplatePopup.close()
                         }
@@ -322,7 +315,6 @@ SettingsPage {
                     checked:exportPage.selectedDestination === modelData
                     onClicked: {
                         exportPage.selectedDestination =modelData
-                        console.log("Selected Destination:",modelData)
                         exportPage.doSave()
                         destinationPopup.close()
                     }
@@ -377,11 +369,11 @@ SettingsPage {
             textColor: Styles.color.pureBlack
             onBackClicked: {
                 exportPage.saveChanges()
-                mainApp.pageManager.popAction()
+                AppShell.pageManager.popAction()
             }
             onCloseClicked: {
                 exportPage.saveChanges()
-                mainApp.pageManager.popAction()
+                AppShell.pageManager.popAction()
             }
         }
 
@@ -419,43 +411,16 @@ SettingsPage {
                     }
                 }
 
-                Rectangle {
+                FlatButton {
                     width: parent.width
                     height: Styles.theme.scaleHeight(44)
                     color: Styles.color.white
-                    AppText {
-                        anchors {
-                            left: parent.left
-                            leftMargin: Styles.theme.scaleWidth(20)
-                            verticalCenter: parent.verticalCenter
-                        }
-
-                        text: exportPage.selectedFileType
-                        color: Styles.color.textDark
-                        font.pixelSize: Styles.fontSize.item
-                        font.bold: true
-                    }
-                    AppText {
-                        anchors {
-                            right: parent.right
-                           rightMargin: Styles.theme.scaleWidth(15)
-                            verticalCenter: parent.verticalCenter
-                        }
-
-                        text: "\uf03a"
-                        font.family: Styles.font.awesome_6_pro_regular
-                        font.pixelSize: Styles.theme.scaleHeight(18)
-                        color: Styles.color.checkBoxBlack
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        anchors.margins: -10
-                        onClicked: {
-                            console.log("File Type list clicked")
-                            fileTypePopup.open()
-                        }
-                    }
+                    isSection: true
+                    isLast: true
+                    label: exportPage.selectedFileType
+                    labelControl.font.bold: true
+                    iconName: Styles.icons.list
+                    onClicked: fileTypePopup.open()
                 }
                 Rectangle {
                     width: parent.width
@@ -481,56 +446,25 @@ SettingsPage {
                         font.pixelSize: Styles.theme.scaleHeight(14)
                     }
                 }
-                Rectangle {
+                FlatButton {
                     width: parent.width
                     height: Styles.theme.scaleHeight(44)
                     color: Styles.color.white
-                    AppText {
-                        anchors {
-                            left: parent.left
-                            leftMargin: Styles.item.leftMargin
-                            verticalCenter: parent.verticalCenter
-                        }
-                        text: exportPage.selectedFileType === "PDF"?exportPage.selectedPdfTemplate:exportPage.selectedTemplate
-                        color: Styles.color.textDark
-                        font.pixelSize: Styles.fontSize.item
-                        font.bold: true
-                    }
-
-                    AppText {
-                        anchors {
-                            right: parent.right
-                            rightMargin: 15
-                            verticalCenter: parent.verticalCenter
-                        }
-
-                        text: "\uf03a"
-                        font.family: Styles.font.awesome_6_pro_regular
-                        font.pixelSize: Styles.theme.scaleHeight(18)
-                        color: Styles.color.checkBoxBlack
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        anchors.margins: -10
-
-                        onClicked: {
-                            let fileType = exportPage.selectedFileType
-                            console.log("Template list clicked. File Type:",fileType)
-                            if (fileType === "PDF") {
-                                exportPage.requestedTemplateType = "PDF"
-                                exportPage.templatePopupRequested = true
-                                AppInterface.analysis.getPDFTemplateList()
-                            }
-                            else if (fileType === "CSV") {
-                                exportPage.requestedTemplateType = "CSV"
-                                exportPage.templatePopupRequested = true
-                                AppInterface.analysis.getExportTemplateList()
-                            }
-                            else if (fileType === "JSON") {
-                                exportPage.requestedTemplateType = "JSON"
-                                exportPage.templatePopupRequested = true
-                                AppInterface.analysis.getExportTemplateList()
-                            }
+                    isSection: true
+                    isLast: true
+                    label: exportPage.selectedFileType === "PDF" ? exportPage.selectedPdfTemplate : exportPage.selectedTemplate
+                    labelControl.font.bold: true
+                    iconName: Styles.icons.list
+                    onClicked: {
+                        let fileType = exportPage.selectedFileType
+                        if (fileType === "PDF") {
+                            exportPage.requestedTemplateType = "PDF"
+                            exportPage.templatePopupRequested = true
+                            AppInterface.analysis.getPDFTemplateList()
+                        } else if (fileType === "CSV" || fileType === "JSON") {
+                            exportPage.requestedTemplateType = fileType
+                            exportPage.templatePopupRequested = true
+                            AppInterface.analysis.getExportTemplateList()
                         }
                     }
                 }
@@ -713,40 +647,16 @@ SettingsPage {
                     }
                 }
 
-                Rectangle {
-                    id: destinationRow
+                FlatButton {
                     width: parent.width
                     height: Styles.theme.scaleHeight(44)
                     color: Styles.color.white
-                    AppText {
-                        anchors {
-                            left: parent.left
-                            leftMargin: Styles.theme.scaleWidth(20)
-                            verticalCenter: parent.verticalCenter
-                        }
-                        text: exportPage.selectedDestination
-                        color: Styles.color.textDark
-                        font.pixelSize: Styles.fontSize.item
-                        font.bold:true
-                    }
-                    AppText {
-                        anchors {
-                            right: parent.right
-                            rightMargin:15
-                            verticalCenter: parent.verticalCenter
-                        }
-                        text:"\uf03a"
-                        font.family: Styles.font.awesome_6_pro_regular
-                        font.pixelSize:Styles.theme.scaleHeight(18)
-                        color: Styles.color.checkBoxBlack
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: {
-                            console.log("Destination clicked")
-                            destinationPopup.open()
-                        }
-                    }
+                    isSection: true
+                    isLast: true
+                    label: exportPage.selectedDestination
+                    labelControl.font.bold: true
+                    iconName: Styles.icons.list
+                    onClicked: destinationPopup.open()
                 }
             }
         }
@@ -768,10 +678,6 @@ SettingsPage {
                             exportData.locationList.location3
                         ]
             }
-            console.log("File Type:",exportPage.selectedFileType)
-            console.log("PDF Template:",exportPage.selectedPdfTemplate)
-            console.log("CSV/JSON Template:",exportPage.selectedTemplate)
-            console.log("Destination:",exportPage.destinationList)
             exportPage.aimingImage =exportData.templateOverride.inlineImage
             exportPage.sampleImage =exportData.templateOverride.spectrum
             exportPage.autoExport =exportData.autoExport

@@ -82,11 +82,11 @@ SettingsPage {
             textColor: Styles.color.pureBlack
             onBackClicked: {
                 userFactor.saveChanges()
-                mainApp.pageManager.popAction()
+                AppShell.pageManager.popAction()
             }
             onCloseClicked: {
                 userFactor.saveChanges()
-                mainApp.pageManager.popAction()
+                AppShell.pageManager.popAction()
             }
         }
 

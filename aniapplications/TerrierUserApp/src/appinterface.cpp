@@ -18,7 +18,7 @@ AppInterface::AppInterface(QObject *parent)
     : QObject(parent)
 {
 
-    m_webSocketClient = new QWebSocketClient(this);
+    m_webSocketClient = new MiddlewareClient(this);
     m_analysis = new RemoteAnalysisManager(m_webSocketClient, this);
     m_resultsModel = new TestResultListModel(m_analysis, this);
     m_chemistryTable = new ChemistryTableVm(m_analysis, this);
@@ -27,9 +27,9 @@ AppInterface::AppInterface(QObject *parent)
 
     wireLegacySignals();
 
-    QObject::connect(m_webSocketClient, &QWebSocketClient::errorOccurred,
+    QObject::connect(m_webSocketClient, &MiddlewareClient::errorOccurred,
                      this, &AppInterface::connectionErrorOccurred);
-    QObject::connect(m_webSocketClient, &QWebSocketClient::handshakeReady,
+    QObject::connect(m_webSocketClient, &MiddlewareClient::handshakeReady,
                      this, &AppInterface::middlewareConnected);
 }
 
@@ -76,7 +76,7 @@ void AppInterface::wireLegacySignals()
             });
 
     connect(m_analysis,
-            &RemoteAnalysisManager:: batchModeTemplateListReceived,
+            &RemoteAnalysisManager::batchModeTemplateListReceived,
             this,
             [this](const QJsonObject &params) {
                 m_settings->setBatchModeTemplateList(params.toVariantMap());
@@ -137,11 +137,11 @@ void AppInterface::wireLegacySignals()
         m_settings->setUserFactorTemplateList(list);
     });
 
-    connect(m_analysis,&RemoteAnalysisManager::activeTemplateReceived,this,[this](const QString &templateNmae) {
-        m_settings->setActiveUserFactor(templateNmae);
+    connect(m_analysis,&RemoteAnalysisManager::activeTemplateReceived,this,[this](const QString &templateName) {
+        m_settings->setActiveUserFactor(templateName);
     });
 
-    connect(m_analysis,&RemoteAnalysisManager:: sampleRegionTableReceived,this,[this](const QJsonObject &params) {
+    connect(m_analysis,&RemoteAnalysisManager::sampleRegionTableReceived,this,[this](const QJsonObject &params) {
         m_settings->setSampleRegionTable(params.toVariantMap());
     });
 

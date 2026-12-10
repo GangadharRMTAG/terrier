@@ -18,8 +18,6 @@ Page {
        color: Styles.theme.pageBackground
     }
 
-    /** @brief Whether the dark theme is selected. */
-    property bool isDarkMode: false
 
 
     Column {
@@ -38,10 +36,10 @@ Page {
             backgroundColor: Styles.theme.burgerMenuBackgrond
             textColor: Styles.color.textDark
             onBackClicked: {
-                mainApp.pageManager.popAction()
+                AppShell.pageManager.popAction()
             }
             onCloseClicked: {
-                mainApp.pageManager.popAction()
+                AppShell.pageManager.popAction()
             }
         }
 

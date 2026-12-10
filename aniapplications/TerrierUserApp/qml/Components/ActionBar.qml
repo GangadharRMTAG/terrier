@@ -49,7 +49,7 @@ Item {
                 anchors.centerIn: parent
                 text: Styles.icons.gear
                 color:Styles.theme.darkShade
-                font{pixelSize: mainWindow.height * 0.0509; family: Styles.font.awesome_6_pro_regular}
+                font{pixelSize: Styles.theme.liveWindowHeight * 0.0509; family: Styles.font.awesome_6_pro_regular}
             }
 
             MouseArea {
@@ -68,7 +68,7 @@ Item {
                 anchors.centerIn: parent
                 text: Styles.icons.star
                 color: Styles.theme.darkShade
-                font{pixelSize: mainWindow.height * 0.0509; family: Styles.font.awesome_6_pro_regular}
+                font{pixelSize: Styles.theme.liveWindowHeight * 0.0509; family: Styles.font.awesome_6_pro_regular}
             }
 
             MouseArea {
