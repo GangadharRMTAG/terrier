@@ -720,6 +720,7 @@ private:
     QSet<int> m_loadedTestIds;  ///< Ids of loaded results.
     QStringList m_fetchQueue;  ///< Test ids waiting to be fetched.
     bool m_fetchInFlight = false;  ///< A test result request is outstanding.
+    QString m_fetchInFlightId;  ///< Test id of the outstanding request, for logging.
     QTimer m_fetchTimeoutTimer;  ///< Single-shot timer that abandons an unanswered result request.
     bool m_initialReadyEmitted = false;  ///< initialDataReady() already emitted for this load.
     int m_pageSize = 25;  ///< Results kept before trimming.

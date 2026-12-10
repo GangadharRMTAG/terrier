@@ -138,7 +138,7 @@ void RemoteAnalysisManagerTest::unansweredResultTimesOut()
     RemoteAnalysisManager manager(&client);
     QSignalSpy ready(&manager, &RemoteAnalysisManager::initialDataReady);
 
-    QTest::ignoreMessage(QtWarningMsg, QRegularExpression("No test result received within"));
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression("No answer for test 7 within"));
     emit client.jsonReceived(latestTestIds({ 7 }));
     QCOMPARE(ready.count(), 0);
 

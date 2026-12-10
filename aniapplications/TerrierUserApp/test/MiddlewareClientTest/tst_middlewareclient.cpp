@@ -179,7 +179,7 @@ void MiddlewareClientTest::commandsDroppedBeforeHandshake()
     MiddlewareClient client;
     QVERIFY(server.connectClient(client, false));
 
-    QTest::ignoreMessage(QtWarningMsg, QRegularExpression("not ready; dropping command 110"));
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression("not ready \\(awaiting handshake\\); dropping command 110"));
     client.getLatestTestIds(5);
     QTest::qWait(200);
     QVERIFY(server.commands().isEmpty());

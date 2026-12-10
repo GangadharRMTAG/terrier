@@ -62,14 +62,16 @@ MiddlewareClient::MiddlewareClient(QObject *parent)
     connect(&m_socket, &QWebSocket::disconnected, this, &MiddlewareClient::onDisconnected);
     connect(&m_socket, &QWebSocket::textMessageReceived, this, &MiddlewareClient::onTextMessageReceived);
     connect(&m_socket, &QWebSocket::binaryMessageReceived, this, &MiddlewareClient::onBinaryMessageReceived);
-    connect(&m_socket, &QWebSocket::errorOccurred, this, [this](QAbstractSocket::SocketError) {
+    connect(&m_socket, &QWebSocket::errorOccurred, this, [this](QAbstractSocket::SocketError error) {
+        qCWarning(lcTransport).noquote() << "Socket error on" << m_url << "-" << m_socket.errorString()
+                                         << QStringLiteral("(%1)").arg(static_cast<int>(error));
         emit errorOccurred(m_socket.errorString());
     });
 #if QT_CONFIG(ssl)
     // wss:// certificate problems: the connection is refused (Qt's default), report why.
     connect(&m_socket, &QWebSocket::sslErrors, this, [this](const QList<QSslError> &errors) {
         for (const QSslError &error : errors)
-            qCWarning(lcTransport) << "TLS error:" << error.errorString();
+            qCWarning(lcTransport).noquote() << "TLS error from" << QUrl(m_url).host() << "-" << error.errorString();
         if (!errors.isEmpty())
             emit errorOccurred(tr("Secure connection failed: %1").arg(errors.first().errorString()));
     });
@@ -127,7 +129,7 @@ void MiddlewareClient::connectToServer()
         return;
     }
 
-    qCInfo(lcTransport) << "Connecting to middleware:" << m_url;
+    qCInfo(lcTransport).noquote() << "Connecting to middleware at" << m_url;
     m_socket.open(QUrl(m_url));
 }
 
@@ -151,7 +153,7 @@ void MiddlewareClient::disconnectFromServer()
  */
 void MiddlewareClient::onConnected()
 {
-    qCInfo(lcTransport) << "Connected to middleware";
+    qCInfo(lcTransport).noquote() << "Connected to middleware at" << m_url << "- sending handshake";
 
     m_connected = true;
     emit connected();
@@ -164,7 +166,9 @@ void MiddlewareClient::onConnected()
  */
 void MiddlewareClient::onDisconnected()
 {
-    qCInfo(lcTransport) << "Disconnected from middleware";
+    const QString reason = m_socket.closeReason();
+    qCInfo(lcTransport).noquote() << "Disconnected from middleware at" << m_url << "- close code"
+                                  << m_socket.closeCode() << (reason.isEmpty() ? QString() : QStringLiteral("(%1)").arg(reason));
 
     m_connected = false;
     m_handshakeDone = false;
@@ -174,8 +178,10 @@ void MiddlewareClient::onDisconnected()
 
     // Only auto-reconnect if we had a working connection before, so a fresh
     // (possibly wrong) IP during setup doesn't retry forever in the background.
-    if (m_hasConnectedOnce && !m_reconnectTimer.isActive())
+    if (m_hasConnectedOnce && !m_reconnectTimer.isActive()) {
+        qCInfo(lcTransport) << "Will reconnect in" << ReconnectIntervalMs << "ms";
         m_reconnectTimer.start();
+    }
 }
 
 /**
@@ -183,7 +189,7 @@ void MiddlewareClient::onDisconnected()
  */
 void MiddlewareClient::reconnect()
 {
-    qCInfo(lcTransport) << "Reconnecting to middleware";
+    qCInfo(lcTransport).noquote() << "Reconnecting to middleware at" << m_url;
     connectToServer();
 }
 
@@ -199,6 +205,7 @@ void MiddlewareClient::onTextMessageReceived(const QString &message)
         if (!m_handshakeDone) {
             m_handshakeDone = true;
             m_hasConnectedOnce = true;
+            qCInfo(lcTransport) << "Handshake complete; middleware is ready";
             emit handshakeReady();
         }
         return;
@@ -213,6 +220,8 @@ void MiddlewareClient::onTextMessageReceived(const QString &message)
  */
 void MiddlewareClient::onBinaryMessageReceived(const QByteArray &message)
 {
+    // Results carry whole spectra, so log the size only; the parsed command is logged below.
+    qCDebug(lcTransport) << "Received binary frame of" << message.size() << "bytes";
     processJson(message);
 }
 
@@ -225,17 +234,20 @@ void MiddlewareClient::processJson(const QByteArray &data)
     const QJsonDocument doc = QJsonDocument::fromJson(data, &error);
 
     if (error.error != QJsonParseError::NoError) {
-        qCWarning(lcTransport) << "JSON parse error:" << error.errorString();
+        qCWarning(lcTransport).nospace() << "Could not parse middleware message (" << data.size()
+                                         << " bytes) at offset " << error.offset << ": " << error.errorString();
         emit errorOccurred(error.errorString());
         return;
     }
 
     if (!doc.isObject()) {
-        qCWarning(lcTransport) << "Received JSON is not an object";
+        qCWarning(lcTransport) << "Ignoring middleware message: expected a JSON object, got"
+                               << (doc.isArray() ? "an array" : "an empty document");
         return;
     }
 
     const QJsonObject obj = doc.object();
+    qCDebug(lcTransport) << "Received response to command" << obj.value(QStringLiteral("commandId")).toInt(-1);
     emit jsonReceived(obj);
     emit snapshotReceived(obj);
 }
@@ -246,8 +258,9 @@ void MiddlewareClient::processJson(const QByteArray &data)
 void MiddlewareClient::sendFrame(const QJsonObject &command)
 {
     if (!m_connected || !m_handshakeDone) {
-        qCWarning(lcTransport) << "Middleware is not ready; dropping command"
-                               << command.value(QStringLiteral("commandId")).toInt();
+        qCWarning(lcTransport).nospace() << "Middleware is not ready ("
+                                         << (m_connected ? "awaiting handshake" : "not connected")
+                                         << "); dropping command " << command.value(QStringLiteral("commandId")).toInt();
         return;
     }
 
@@ -328,7 +341,7 @@ void MiddlewareClient::login(const QString &userID, const QString &password, boo
 void MiddlewareClient::setCurrentMethod(const QString &methodId)
 {
     if (!m_connected || !m_handshakeDone) {
-        qCWarning(lcTransport) << "Middleware is not ready; method not changed";
+        qCWarning(lcTransport).noquote() << "Middleware is not ready; method" << methodId << "not selected";
         return;
     }
 

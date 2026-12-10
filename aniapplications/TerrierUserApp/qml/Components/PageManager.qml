@@ -36,7 +36,7 @@ FocusScope {
      */
     signal taskInvokedOnPage(var actionID)
 
-    onCurrentPageNameChanged: console.info("Current page is", currentPageName)
+    onCurrentPageNameChanged: console.info("Page changed to", currentPageName)
 
     Loader {
         id: loader
@@ -58,7 +58,7 @@ FocusScope {
     function runAction(actionID, data) {
         let page = actionsData.getValue(actionID, "page")
         if (page === undefined) {
-            console.warn("runAction: no page for", actionID)
+            console.warn("Cannot open action", actionID, "- no page is registered for it")
             return
         }
 

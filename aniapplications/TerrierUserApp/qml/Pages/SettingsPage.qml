@@ -61,15 +61,15 @@ Page {
     /** @brief Saves the edited settings via doSave() if they changed and the method is unchanged. */
     function saveChanges() {
         if (AppInterface.methodListVm.methodId.length === 0) {
-            console.error("SettingsPage.saveChanges(): methodId undefined")
+            console.error("Settings not saved: no analysis method is selected")
             return
         }
         if (AppInterface.methodListVm.methodId !== settingsPage._methodIdOriginal) {
-            console.error("SettingsPage.saveChanges(): methodId changed")
+            console.error("Settings not saved: the method changed from", settingsPage._methodIdOriginal, "to", AppInterface.methodListVm.methodId, "while editing")
             return
         }
         if (!dirty()) {
-            console.debug("SettingsPage.saveChanges(): No changes")
+            console.debug("Settings not saved: nothing changed")
             return
         }
         doSave()
@@ -77,6 +77,6 @@ Page {
 
     /** @brief Writes the edited settings to the middleware; must be overridden by each settings page. */
     function doSave() {
-        console.warn("SettingsPage.doSave() not defined")
+        console.warn("Settings not saved:", settingsPage.objectName || "this settings page", "does not implement doSave()")
     }
 }

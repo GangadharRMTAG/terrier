@@ -121,5 +121,5 @@ void MethodListVm::setCurrentMethod(const QString &name)
         }
     }
 
-    qCWarning(lcMethods) << "Method not found:" << name;
+    qCWarning(lcMethods).noquote() << "Cannot select method" << name << "- not in the" << m_methods.size() << "known methods";
 }

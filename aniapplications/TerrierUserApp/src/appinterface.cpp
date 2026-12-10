@@ -8,11 +8,16 @@
 #include "include/appinterface.h"
 #include <QHostAddress>
 #include <QJsonObject>
+#include <QLoggingCategory>
 #include <QUrl>
 #include <QtCharts/QXYSeries>
 #include "include/managers/remoteanalysismanager.h"
 #include "include/viewmodels/chemistrytablevm.h"
 #include "include/viewmodels/testresultlistmodel.h"
+
+namespace {
+Q_LOGGING_CATEGORY(lcApp, "terrier.app", QtInfoMsg)
+} // namespace
 
 /**
  * @brief Creates the transport, analysis manager and view-models and wires their signals.
@@ -296,11 +301,12 @@ void AppInterface::connectToMiddleware(const QString &serverUrl)
         emit connectionErrorOccurred(tr("Remote devices must use a secure wss:// address"));
         return;
 #else
-        qWarning() << "Connecting to" << url.host()
-                   << "without encryption; the login PIN is sent in plain text. Use wss:// for remote devices.";
+        qCWarning(lcApp).noquote() << "Connecting to" << url.host()
+                         << "without encryption; the login PIN is sent in plain text. Use wss:// for remote devices.";
 #endif
     }
 
+    qCInfo(lcApp).noquote() << "Connection requested to" << url.toString();
     m_webSocketClient->disconnectFromServer();
     m_webSocketClient->setServerUrl(input);
     m_webSocketClient->connectToServer();

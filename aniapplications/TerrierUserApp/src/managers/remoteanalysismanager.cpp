@@ -254,8 +254,8 @@ Model *RemoteAnalysisManager::createModelFromJson(const QJsonObject &source)
 {
     auto *result = new Model(this);
     if (!result->fromJsonObject(source))
-        qCWarning(lcAnalysis) << "createModelFromJson: result object has invalid field types:"
-                   << QJsonDocument(source).toJson(QJsonDocument::Compact);
+        qCWarning(lcAnalysis).noquote() << "Test result has fields of the wrong type; showing it with defaults:"
+                                        << QJsonDocument(source).toJson(QJsonDocument::Compact);
     return result;
 }
 
@@ -563,6 +563,7 @@ void RemoteAnalysisManager::applyMiddlewarePayload(const QJsonObject &payload)
         m_fetchTimeoutTimer.stop();
         const QJsonObject testResult = params.value(QStringLiteral("testResult")).toObject();
         if (testResult.isEmpty()) {
+            qCWarning(lcAnalysis).noquote() << "Response for test" << m_fetchInFlightId << "has no testResult; skipping it";
             if (m_results.isEmpty())
                 setLastError(QStringLiteral("Test result message is missing params.testResult"));
             pumpFetchQueue();
@@ -590,6 +591,10 @@ void RemoteAnalysisManager::applyMiddlewarePayload(const QJsonObject &payload)
     if (commandId == MiddlewareCommand::GetLatestTestIds || params.contains(QStringLiteral("tidInfo")) || params.contains(QStringLiteral("testIds"))) {
 
         const QList<int> ids = extractTestIds(params);
+        if (ids.isEmpty())
+            qCInfo(lcAnalysis) << "Middleware reported no tests";
+        else
+            qCInfo(lcAnalysis).nospace() << "Middleware reported " << ids.size() << " test(s), newest " << ids.first();
 
         if (!ids.isEmpty()) {
             m_largestTestId = ids.first();
@@ -632,10 +637,12 @@ void RemoteAnalysisManager::applyMiddlewarePayload(const QJsonObject &payload)
         const int errorCode =payload.value(QStringLiteral("error")).toObject().value(QStringLiteral("errorCode")).toInt();
 
         if (errorCode != 0) {
+            qCInfo(lcAnalysis).nospace() << "Login rejected by middleware (error code " << errorCode << ")";
             emit invalidPassword();
             return;
         }
 
+        qCInfo(lcAnalysis).noquote() << "Login successful; user type" << params.value(QStringLiteral("userType")).toString();
         emit loginSuccessful();
 
         // The 301 login response carries the authenticated user type in "params".
@@ -802,6 +809,7 @@ void RemoteAnalysisManager::applyMiddlewarePayload(const QJsonObject &payload)
         return;
     }
 
+    qCDebug(lcAnalysis) << "No handler for middleware command" << static_cast<int>(commandId) << "; ignored";
 }
 
 /**
@@ -857,6 +865,7 @@ void RemoteAnalysisManager::keepResultInModel(Model *model)
 
     if (!m_initialReadyEmitted) {
         m_initialReadyEmitted = true;
+        qCInfo(lcAnalysis).nospace() << "First result loaded (test " << testId << "); showing results while the rest load";
         emit initialDataReady(m_results.size());
         emit sortChanged();
     }
@@ -904,6 +913,7 @@ void RemoteAnalysisManager::pumpFetchQueue()
     }
 
     m_fetchInFlight = true;
+    m_fetchInFlightId = nextId;
     m_fetchTimeoutTimer.start();
     m_xrfclient->getResults(nextId);
 }
@@ -917,6 +927,7 @@ void RemoteAnalysisManager::finishInitialLoadIfIdle()
         return;
 
     m_initialReadyEmitted = true;
+    qCInfo(lcAnalysis) << "Initial load finished with" << m_results.size() << "result(s)";
     emit initialDataReady(m_results.size());
     emit sortChanged();
 }
@@ -929,7 +940,9 @@ void RemoteAnalysisManager::onFetchTimeout()
     if (!m_fetchInFlight)
         return;
 
-    qCWarning(lcAnalysis) << "No test result received within" << FetchTimeoutMs << "ms; skipping it";
+    qCWarning(lcAnalysis).noquote().nospace() << "No answer for test " << m_fetchInFlightId << " within "
+                                              << FetchTimeoutMs << " ms; skipping it (" << m_fetchQueue.size()
+                                              << " still queued)";
     m_fetchInFlight = false;
     pumpFetchQueue();
 }
