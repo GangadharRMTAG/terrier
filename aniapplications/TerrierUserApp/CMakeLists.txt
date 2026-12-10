@@ -77,7 +77,6 @@ target_include_directories(TerrierApplication PRIVATE
 set(TERRIER_QML_FILES
     qml/Main.qml
     qml/Components/ActionBar.qml
-    qml/Components/AppImage.qml
     qml/Components/BatteryIcon.qml
     qml/Components/BurgerMenu.qml
     qml/Components/ConnectionDialog.qml
@@ -87,12 +86,10 @@ set(TERRIER_QML_FILES
     qml/Components/DottedLine.qml
     qml/Components/FavoritesPanel.qml
     qml/Components/FlatButton.qml
-    qml/Components/GlowShaderEffect.qml
     qml/Components/Header.qml
     qml/Components/KeyboardLoader.qml
     qml/Components/MainApp.qml
     qml/Components/PageManager.qml
-    qml/Components/PushButton.qml
     qml/Components/StatusBar.qml
     qml/Components/TextInputField.qml
     qml/Data/ActionData.qml
@@ -110,7 +107,6 @@ set(TERRIER_QML_FILES
     qml/Pages/MainMenuPage.qml
     qml/Pages/MethodDisplay.qml
     qml/Pages/MultipleTests.qml
-    qml/Pages/NewChemistryTable.qml
     qml/Pages/NotesPanel.qml
     qml/Pages/NotesSettingsPage.qml
     qml/Pages/RecentHistoryPage.qml
