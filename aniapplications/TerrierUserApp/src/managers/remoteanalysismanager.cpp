@@ -15,7 +15,12 @@
 #include <QLoggingCategory>
 
 namespace {
-Q_LOGGING_CATEGORY(lcAnalysis, "terrier.analysis")
+Q_LOGGING_CATEGORY(lcAnalysis, "terrier.analysis", QtInfoMsg)
+
+/**
+ * @brief How long to wait for a test result before moving on, in milliseconds.
+ */
+constexpr int FetchTimeoutMs = 5000;
 } // namespace
 
 /**
@@ -25,6 +30,10 @@ RemoteAnalysisManager::RemoteAnalysisManager(MiddlewareClient *xrfclient, QObjec
     : QObject(parent)
     , m_xrfclient(xrfclient)
 {
+    m_fetchTimeoutTimer.setSingleShot(true);
+    m_fetchTimeoutTimer.setInterval(FetchTimeoutMs);
+    connect(&m_fetchTimeoutTimer, &QTimer::timeout, this, &RemoteAnalysisManager::onFetchTimeout);
+
     if (!m_xrfclient)
         return;
 
@@ -51,6 +60,7 @@ void RemoteAnalysisManager::loadInitialData()
     m_initialReadyEmitted = false;
     m_fetchQueue.clear();
     m_fetchInFlight = false;
+    m_fetchTimeoutTimer.stop();
     m_xrfclient->getUserList();
 }
 
@@ -550,6 +560,7 @@ void RemoteAnalysisManager::applyMiddlewarePayload(const QJsonObject &payload)
 
     if (commandId == MiddlewareCommand::GetTestResult || params.contains(QStringLiteral("testResult"))) {
         m_fetchInFlight = false;
+        m_fetchTimeoutTimer.stop();
         const QJsonObject testResult = params.value(QStringLiteral("testResult")).toObject();
         if (testResult.isEmpty()) {
             if (m_results.isEmpty())
@@ -876,8 +887,13 @@ void RemoteAnalysisManager::enqueueFetch(const QString &testId)
  */
 void RemoteAnalysisManager::pumpFetchQueue()
 {
-    if (!m_xrfclient || m_fetchInFlight || m_fetchQueue.isEmpty())
+    if (!m_xrfclient || m_fetchInFlight)
         return;
+
+    if (m_fetchQueue.isEmpty()) {
+        finishInitialLoadIfIdle();
+        return;
+    }
 
     const QString nextId = m_fetchQueue.takeFirst();
     bool ok = false;
@@ -888,7 +904,34 @@ void RemoteAnalysisManager::pumpFetchQueue()
     }
 
     m_fetchInFlight = true;
+    m_fetchTimeoutTimer.start();
     m_xrfclient->getResults(nextId);
+}
+
+/**
+ * @brief Emits initialDataReady() once per load when there is nothing left to fetch.
+ */
+void RemoteAnalysisManager::finishInitialLoadIfIdle()
+{
+    if (m_initialReadyEmitted || m_fetchInFlight || !m_fetchQueue.isEmpty())
+        return;
+
+    m_initialReadyEmitted = true;
+    emit initialDataReady(m_results.size());
+    emit sortChanged();
+}
+
+/**
+ * @brief Gives up on a test result request that got no answer and fetches the next one.
+ */
+void RemoteAnalysisManager::onFetchTimeout()
+{
+    if (!m_fetchInFlight)
+        return;
+
+    qCWarning(lcAnalysis) << "No test result received within" << FetchTimeoutMs << "ms; skipping it";
+    m_fetchInFlight = false;
+    pumpFetchQueue();
 }
 
 /**
@@ -1332,6 +1375,7 @@ void RemoteAnalysisManager::logout()
 
     // Fetch state
     m_fetchInFlight = false;
+    m_fetchTimeoutTimer.stop();
     m_initialReadyEmitted = false;
     m_loadingOlder = false;
     m_loadingNewer = false;

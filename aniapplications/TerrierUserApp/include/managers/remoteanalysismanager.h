@@ -12,6 +12,7 @@
 #include <QtQml/qqmlregistration.h>
 #include <QList>
 #include <QSet>
+#include <QTimer>
 #include <QStringList>
 #include <QJsonArray>
 #include <QJsonObject>
@@ -489,7 +490,7 @@ signals:
      * @brief Emitted when the notes template list arrives.
      * @param list Template names.
      */
-    void notesTemplateListReceived(QStringList list);
+    void notesTemplateListReceived(const QStringList &list);
     /**
      * @brief Emitted when a notes template arrives or was saved locally.
      * @param templateName Template name.
@@ -521,7 +522,7 @@ signals:
      * @brief Emitted when the user list arrives.
      * @param list User names.
      */
-    void userListReceived(QStringList list);
+    void userListReceived(const QStringList &list);
     /**
      * @brief Emitted when a login attempt is rejected.
      */
@@ -635,8 +636,20 @@ private:
     void enqueueFetch(const QString &testId);
     /**
      * @brief Requests the next queued test if no request is in flight.
+     * @details When nothing is queued or in flight, finishes the initial load
+     * (see finishInitialLoadIfIdle()).
      */
     void pumpFetchQueue();
+    /**
+     * @brief Emits initialDataReady() once per load when there is nothing left to fetch.
+     * @details Also covers a device without tests and requests that all failed, so the
+     * UI never waits forever for a first result.
+     */
+    void finishInitialLoadIfIdle();
+    /**
+     * @brief Gives up on a test result request that got no answer and fetches the next one.
+     */
+    void onFetchTimeout();
     /**
      * @brief Extracts test ids from "tidInfo", "testIds" or "xrfString".
      * @param params Message parameters.
@@ -707,6 +720,7 @@ private:
     QSet<int> m_loadedTestIds;  ///< Ids of loaded results.
     QStringList m_fetchQueue;  ///< Test ids waiting to be fetched.
     bool m_fetchInFlight = false;  ///< A test result request is outstanding.
+    QTimer m_fetchTimeoutTimer;  ///< Single-shot timer that abandons an unanswered result request.
     bool m_initialReadyEmitted = false;  ///< initialDataReady() already emitted for this load.
     int m_pageSize = 25;  ///< Results kept before trimming.
     bool m_loadingOlder = false;  ///< Current fetch batch pages older results.

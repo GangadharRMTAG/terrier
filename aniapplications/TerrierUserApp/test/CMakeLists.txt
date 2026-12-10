@@ -3,5 +3,7 @@
 
 find_package(Qt6 REQUIRED COMPONENTS Test)
 
+add_subdirectory(MiddlewareClientTest)
 add_subdirectory(ModelTest)
+add_subdirectory(RemoteAnalysisManagerTest)
 add_subdirectory(SettingsManagerTest)

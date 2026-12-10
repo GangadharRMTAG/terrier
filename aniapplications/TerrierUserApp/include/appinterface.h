@@ -128,12 +128,22 @@ public:
     Q_INVOKABLE void resetSorting();
     /**
      * @brief Connects (or reconnects) the WebSocket transport to the middleware.
-     * @details Accepts a bare IP address, @c host:port or a full @c ws:// URL; a missing
-     * scheme and the default port are added automatically. Emits
-     * connectionErrorOccurred() if @p serverUrl is empty.
+     * @details Accepts a bare IP address, @c host:port or a full @c ws:// or @c wss:// URL;
+     * a missing scheme (ws) and the default port are added automatically. Plain @c ws:// to a
+     * remote host logs a warning, or is refused when built with TERRIER_REQUIRE_TLS_FOR_REMOTE.
+     * Emits connectionErrorOccurred() if @p serverUrl is empty or invalid.
      * @param serverUrl Device IP address, host:port or WebSocket URL.
      */
     Q_INVOKABLE void connectToMiddleware(const QString &serverUrl);
+    /**
+     * @brief Replaces all points of a chart series with a spectrum in a single update.
+     * @details Much faster than calling LineSeries.append() once per channel from QML,
+     * which redraws for every point. Point @c i is <tt>(i, counts[i])</tt>.
+     * @param series Target series, e.g. a QML LineSeries; anything that is not an XY series is ignored.
+     * @param counts Channel counts (a list of numbers); empty clears the series.
+     * @return The largest count, or 0 if there are no points.
+     */
+    Q_INVOKABLE double setSpectrumPoints(QObject *series, const QVariant &counts) const;
 
 signals:
     /**

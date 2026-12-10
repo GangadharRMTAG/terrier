@@ -59,6 +59,19 @@ qt_add_executable(TerrierApplication
     src/model.cpp
 )
 
+# Refuse unencrypted ws:// connections to remote (non-loopback) middleware.
+# Turn on once the middleware serves wss:// (QWebSocketServer::SecureMode).
+option(TERRIER_REQUIRE_TLS_FOR_REMOTE "Only allow wss:// for remote middleware" OFF)
+if(TERRIER_REQUIRE_TLS_FOR_REMOTE)
+    target_compile_definitions(TerrierApplication PRIVATE TERRIER_REQUIRE_TLS_FOR_REMOTE)
+endif()
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(TerrierApplication PRIVATE -Wall -Wextra)
+elseif(MSVC)
+    target_compile_options(TerrierApplication PRIVATE /W4)
+endif()
+
 target_include_directories(TerrierApplication PRIVATE
     .
     include

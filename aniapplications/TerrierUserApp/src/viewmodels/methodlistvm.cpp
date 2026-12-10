@@ -13,7 +13,7 @@
 #include <QLoggingCategory>
 
 namespace {
-Q_LOGGING_CATEGORY(lcMethods, "terrier.methods")
+Q_LOGGING_CATEGORY(lcMethods, "terrier.methods", QtInfoMsg)
 } // namespace
 
 /**

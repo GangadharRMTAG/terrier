@@ -131,23 +131,14 @@ Rectangle {
     }
 
     onGraphDataChanged: {
-
-        if (!spectrumChart.graphData || spectrumChart.graphData.length === 0)
+        // One bulk update instead of one append (and redraw) per channel.
+        const maxCount = AppInterface.setSpectrumPoints(lineSeries, spectrumChart.graphData || [])
+        const count = spectrumChart.graphData ? spectrumChart.graphData.length : 0
+        if (count === 0)
             return
 
-        lineSeries.clear()
-
-        let maxVal = spectrumChart.graphData[0]
-
-        for (let i = 0; i < spectrumChart.graphData.length; i++) {
-            lineSeries.append(i, spectrumChart.graphData[i])
-
-            if (spectrumChart.graphData[i] > maxVal)
-                maxVal = spectrumChart.graphData[i]
-        }
-
-        axisX.max = spectrumChart.graphData.length - 1
-        axisY.max = maxVal * 1.1
+        axisX.max = count - 1
+        axisY.max = maxCount * 1.1
     }
     Column {
         id: btnList

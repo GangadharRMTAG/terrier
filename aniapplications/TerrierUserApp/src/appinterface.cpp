@@ -6,7 +6,10 @@
  */
 
 #include "include/appinterface.h"
+#include <QHostAddress>
 #include <QJsonObject>
+#include <QUrl>
+#include <QtCharts/QXYSeries>
 #include "include/managers/remoteanalysismanager.h"
 #include "include/viewmodels/chemistrytablevm.h"
 #include "include/viewmodels/testresultlistmodel.h"
@@ -223,6 +226,38 @@ void AppInterface::resetSorting()
 }
 
 /**
+ * @brief Replaces all points of a chart series with a spectrum in a single update.
+ */
+double AppInterface::setSpectrumPoints(QObject *series, const QVariant &counts) const
+{
+    auto *xySeries = qobject_cast<QXYSeries *>(series);
+    if (!xySeries)
+        return 0.0;
+
+    QList<QPointF> points;
+    double maxCount = 0.0;
+    const auto addPoint = [&points, &maxCount](double count) {
+        points.append(QPointF(points.size(), count));
+        maxCount = qMax(maxCount, count);
+    };
+
+    if (counts.metaType() == QMetaType::fromType<QList<quint32>>()) {
+        const QList<quint32> values = counts.value<QList<quint32>>();
+        points.reserve(values.size());
+        for (quint32 count : values)
+            addPoint(count);
+    } else {
+        const QVariantList values = counts.toList();
+        points.reserve(values.size());
+        for (const QVariant &count : values)
+            addPoint(count.toDouble());
+    }
+
+    xySeries->replace(points);
+    return maxCount;
+}
+
+/**
  * @brief Connects (or reconnects) the WebSocket transport to the middleware.
  */
 void AppInterface::connectToMiddleware(const QString &serverUrl)
@@ -237,12 +272,33 @@ void AppInterface::connectToMiddleware(const QString &serverUrl)
     }
 
     // Bare IP -> ws://IP:7860
-    if (!input.contains("://")) {
-        if (input.contains(':')) {
+    if (!input.contains(QStringLiteral("://"))) {
+        if (input.contains(QLatin1Char(':'))) {
             input = QStringLiteral("ws://%1").arg(input);
         } else {
             input = QStringLiteral("ws://%1:7860").arg(input);
         }
+    }
+
+    const QUrl url(input);
+    const QString scheme = url.scheme().toLower();
+    if (!url.isValid() || url.host().isEmpty()
+        || (scheme != QLatin1String("ws") && scheme != QLatin1String("wss"))) {
+        emit connectionErrorOccurred(tr("Enter an IP address, host:port, or a ws:// or wss:// URL"));
+        return;
+    }
+
+    // Plain ws:// sends the login PIN unencrypted; only loopback (the device itself) is safe.
+    const bool isLoopback = url.host() == QLatin1String("localhost")
+                            || QHostAddress(url.host()).isLoopback();
+    if (scheme == QLatin1String("ws") && !isLoopback) {
+#ifdef TERRIER_REQUIRE_TLS_FOR_REMOTE
+        emit connectionErrorOccurred(tr("Remote devices must use a secure wss:// address"));
+        return;
+#else
+        qWarning() << "Connecting to" << url.host()
+                   << "without encryption; the login PIN is sent in plain text. Use wss:// for remote devices.";
+#endif
     }
 
     m_webSocketClient->disconnectFromServer();

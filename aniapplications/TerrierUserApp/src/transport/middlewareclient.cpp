@@ -15,7 +15,7 @@
 
 namespace {
 
-Q_LOGGING_CATEGORY(lcTransport, "terrier.transport")
+Q_LOGGING_CATEGORY(lcTransport, "terrier.transport", QtInfoMsg)
 
 /**
  * @brief Greeting sent after connecting; the middleware answers with "Server ready".
@@ -65,6 +65,15 @@ MiddlewareClient::MiddlewareClient(QObject *parent)
     connect(&m_socket, &QWebSocket::errorOccurred, this, [this](QAbstractSocket::SocketError) {
         emit errorOccurred(m_socket.errorString());
     });
+#if QT_CONFIG(ssl)
+    // wss:// certificate problems: the connection is refused (Qt's default), report why.
+    connect(&m_socket, &QWebSocket::sslErrors, this, [this](const QList<QSslError> &errors) {
+        for (const QSslError &error : errors)
+            qCWarning(lcTransport) << "TLS error:" << error.errorString();
+        if (!errors.isEmpty())
+            emit errorOccurred(tr("Secure connection failed: %1").arg(errors.first().errorString()));
+    });
+#endif
 
     m_reconnectTimer.setInterval(ReconnectIntervalMs);
     m_reconnectTimer.setSingleShot(true);
