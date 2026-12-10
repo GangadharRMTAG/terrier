@@ -183,7 +183,7 @@ Item {
 
                                 width: Styles.theme.scaleWidth(48)
                                 height: Styles.theme.scaleHeight(20)
-                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                                 radius: 3
                                 color: index === gradeList.currentIndex ? resultDelegate.hasError ? Styles.color.redbar : Styles.color.green : Styles.color.transparent
 

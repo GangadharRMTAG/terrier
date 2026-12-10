@@ -56,7 +56,7 @@ Rectangle {
                 id: noteRow
                 required property var modelData
 
-                width: parent.width
+                width: parent ? parent.width : 0
                 height: Styles.theme.scaleHeight(44)
                 color: Styles.color.transparent
 
