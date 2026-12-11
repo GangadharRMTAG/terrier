@@ -1,0 +1,1014 @@
+{
+  "source": {
+    "file": "Terrier UI",
+    "fileKey": "i9y2mSe81ovnN0QclwNxsG",
+    "exporter": "script/figma/export-tokens.js"
+  },
+  "color": {
+    "Colors/Neutral/200": {
+      "collection": "Theme",
+      "light": {
+        "value": "#d5d9e0"
+      },
+      "dark": {
+        "value": "#3c404b"
+      }
+    },
+    "Fonts/Fail-Base-font": {
+      "collection": "Tokens-XRF-Specific",
+      "light": {
+        "value": "#970000",
+        "ref": "red/900"
+      },
+      "dark": {
+        "value": "#f79c95",
+        "ref": "red/400"
+      }
+    },
+    "Fonts/Fail-On-Expressive-font": {
+      "collection": "Tokens-XRF-Specific",
+      "light": {
+        "value": "#ffffff",
+        "ref": "statics/white"
+      },
+      "dark": {
+        "value": "#7e0000",
+        "ref": "red/1000"
+      }
+    },
+    "Fonts/Pass-Base-font": {
+      "collection": "Tokens-XRF-Specific",
+      "light": {
+        "value": "#155517",
+        "ref": "green/900"
+      },
+      "dark": {
+        "value": "#81c481",
+        "ref": "green/400"
+      }
+    },
+    "Fonts/Pass-On-Expressive-font": {
+      "collection": "Tokens-XRF-Specific",
+      "light": {
+        "value": "#ffffff",
+        "ref": "statics/white"
+      },
+      "dark": {
+        "value": "#1c461f",
+        "ref": "green/1000"
+      }
+    },
+    "TBD/Color 2": {
+      "collection": "Tokens-XRF-Specific",
+      "light": {
+        "value": "#8d8d8d"
+      },
+      "dark": {
+        "value": "#8d8d8d"
+      }
+    },
+    "TBD/Color 4": {
+      "collection": "Tokens-XRF-Specific",
+      "light": {
+        "value": "#fe7637"
+      },
+      "dark": {
+        "value": "#fe7637"
+      }
+    },
+    "TBD/Color 5": {
+      "collection": "Tokens-XRF-Specific",
+      "light": {
+        "value": "#fe7637",
+        "ref": "Orange 1"
+      },
+      "dark": {
+        "value": "#fe7637",
+        "ref": "Orange 1"
+      }
+    },
+    "Tolerance-bar/cursor-border": {
+      "collection": "Tokens-XRF-Specific",
+      "light": {
+        "value": "#ffffff",
+        "ref": "statics/white"
+      },
+      "dark": {
+        "value": "#0f1010",
+        "ref": "statics/black"
+      }
+    },
+    "Tolerance-bar/cursor-fill": {
+      "collection": "Tokens-XRF-Specific",
+      "light": {
+        "value": "#0f1010",
+        "ref": "statics/black"
+      },
+      "dark": {
+        "value": "#ffffff",
+        "ref": "statics/white"
+      }
+    },
+    "Tolerance-bar/green-border": {
+      "collection": "Tokens-XRF-Specific",
+      "light": {
+        "value": "#058b05",
+        "ref": "green/700"
+      },
+      "dark": {
+        "value": "#35a135",
+        "ref": "green/600"
+      }
+    },
+    "Tolerance-bar/green-fill": {
+      "collection": "Tokens-XRF-Specific",
+      "light": {
+        "value": "#058b05",
+        "ref": "green/700"
+      },
+      "dark": {
+        "value": "#35a135",
+        "ref": "green/600"
+      }
+    },
+    "Tolerance-bar/red-border": {
+      "collection": "Tokens-XRF-Specific",
+      "light": {
+        "value": "#bf0000",
+        "ref": "red/800"
+      },
+      "dark": {
+        "value": "#ed1110",
+        "ref": "red/700"
+      }
+    },
+    "Tolerance-bar/red-fill": {
+      "collection": "Tokens-XRF-Specific",
+      "light": {
+        "value": "#bf0000",
+        "ref": "red/800"
+      },
+      "dark": {
+        "value": "#ed1110",
+        "ref": "red/700"
+      }
+    },
+    "Tolerance-bar/yellow-border": {
+      "collection": "Tokens-XRF-Specific",
+      "light": {
+        "value": "#ff8624",
+        "ref": "yellow/500"
+      },
+      "dark": {
+        "value": "#ffa342",
+        "ref": "yellow/400"
+      }
+    },
+    "Tolerance-bar/yellow-fill": {
+      "collection": "Tokens-XRF-Specific",
+      "light": {
+        "value": "#ff8624",
+        "ref": "yellow/500"
+      },
+      "dark": {
+        "value": "#ffa342",
+        "ref": "yellow/400"
+      }
+    },
+    "content/accent": {
+      "collection": "Theme",
+      "light": {
+        "value": "#005cb9",
+        "ref": "blue/800"
+      },
+      "dark": {
+        "value": "#4da5ff",
+        "ref": "blue/500"
+      }
+    },
+    "content/action/danger": {
+      "collection": "Theme",
+      "light": {
+        "value": "#bf0000",
+        "ref": "red/800"
+      },
+      "dark": {
+        "value": "#f25854",
+        "ref": "red/600"
+      }
+    },
+    "content/alert": {
+      "collection": "Theme",
+      "light": {
+        "value": "#bf0000",
+        "ref": "red/800"
+      },
+      "dark": {
+        "value": "#f1433b",
+        "ref": "red/600-dark"
+      }
+    },
+    "content/base": {
+      "collection": "Theme",
+      "light": {
+        "value": "#18191b",
+        "ref": "statics/dark"
+      },
+      "dark": {
+        "value": "#f7f9f9",
+        "ref": "statics/light"
+      }
+    },
+    "content/disabled": {
+      "collection": "Theme",
+      "light": {
+        "value": "#9ba2b2",
+        "ref": "neutral/500"
+      },
+      "dark": {
+        "value": "#6f798e",
+        "ref": "neutral/700"
+      }
+    },
+    "content/label": {
+      "collection": "Theme",
+      "light": {
+        "value": "#464b57",
+        "ref": "neutral/900"
+      },
+      "dark": {
+        "value": "#c2c7d1",
+        "ref": "neutral/300"
+      }
+    },
+    "content/on-expressive": {
+      "collection": "Theme",
+      "light": {
+        "value": "#ffffff",
+        "ref": "statics/white"
+      },
+      "dark": {
+        "value": "#ffffff",
+        "ref": "statics/white"
+      }
+    },
+    "content/secondary": {
+      "collection": "Theme",
+      "light": {
+        "value": "#5c6475",
+        "ref": "neutral/800"
+      },
+      "dark": {
+        "value": "#9ba2b2",
+        "ref": "neutral/500"
+      }
+    },
+    "content/success": {
+      "collection": "Theme",
+      "light": {
+        "value": "#007200",
+        "ref": "green/800"
+      },
+      "dark": {
+        "value": "#219821",
+        "ref": "green/600-dark"
+      }
+    },
+    "content/warning": {
+      "collection": "Theme",
+      "light": {
+        "value": "#c24000",
+        "ref": "yellow/800"
+      },
+      "dark": {
+        "value": "#ee6807",
+        "ref": "yellow/600-dark"
+      }
+    },
+    "effect/shadow-diffuse": {
+      "collection": "Theme",
+      "light": {
+        "value": "#0000000d"
+      },
+      "dark": {
+        "value": "#00000080"
+      }
+    },
+    "effect/shadow-outline": {
+      "collection": "Theme",
+      "light": {
+        "value": "#00000014"
+      },
+      "dark": {
+        "value": "#ffffff1a"
+      }
+    },
+    "effect/shadow-strong": {
+      "collection": "Theme",
+      "light": {
+        "value": "#0000000d"
+      },
+      "dark": {
+        "value": "#00000080"
+      }
+    },
+    "fill/accent/expressive": {
+      "collection": "Theme",
+      "light": {
+        "value": "#005cb9",
+        "ref": "blue/800"
+      },
+      "dark": {
+        "value": "#005cb9",
+        "ref": "blue/800"
+      }
+    },
+    "fill/accent/expressive-hover": {
+      "collection": "Theme",
+      "light": {
+        "value": "#004890",
+        "ref": "blue/900"
+      },
+      "dark": {
+        "value": "#004890",
+        "ref": "blue/900"
+      }
+    },
+    "fill/accent/expressive-press": {
+      "collection": "Theme",
+      "light": {
+        "value": "#003b77",
+        "ref": "blue/1000"
+      },
+      "dark": {
+        "value": "#003b77",
+        "ref": "blue/1000"
+      }
+    },
+    "fill/accent/subtle": {
+      "collection": "Theme",
+      "light": {
+        "value": "#e5f2ff",
+        "ref": "blue/50"
+      },
+      "dark": {
+        "value": "#152433",
+        "ref": "blue/50-dark"
+      }
+    },
+    "fill/accent/subtle-press": {
+      "collection": "Theme",
+      "light": {
+        "value": "#daecff",
+        "ref": "blue/100"
+      },
+      "dark": {
+        "value": "#1f2d3b",
+        "ref": "blue/100-dark"
+      }
+    },
+    "fill/active": {
+      "collection": "Theme",
+      "light": {
+        "value": "#e5f2ff",
+        "ref": "blue/50"
+      },
+      "dark": {
+        "value": "#152433",
+        "ref": "blue/50-dark"
+      }
+    },
+    "fill/alert/expressive": {
+      "collection": "Theme",
+      "light": {
+        "value": "#bf0000",
+        "ref": "red/800"
+      },
+      "dark": {
+        "value": "#bf0000",
+        "ref": "red/800"
+      }
+    },
+    "fill/alert/subtle": {
+      "collection": "Theme",
+      "light": {
+        "value": "#ffece8",
+        "ref": "red/50"
+      },
+      "dark": {
+        "value": "#400a0a",
+        "ref": "red/50-dark"
+      }
+    },
+    "fill/base": {
+      "collection": "Theme",
+      "light": {
+        "value": "#ffffff",
+        "ref": "statics/white"
+      },
+      "dark": {
+        "value": "#18191b",
+        "ref": "statics/dark"
+      }
+    },
+    "fill/brand": {
+      "collection": "Theme",
+      "light": {
+        "value": "#005cb9",
+        "ref": "blue/800"
+      },
+      "dark": {
+        "value": "#005cb9",
+        "ref": "blue/800"
+      }
+    },
+    "fill/canvas": {
+      "collection": "Theme",
+      "light": {
+        "value": "#f7f9f9",
+        "ref": "statics/light"
+      },
+      "dark": {
+        "value": "#0f1010",
+        "ref": "statics/black"
+      }
+    },
+    "fill/disabled": {
+      "collection": "Theme",
+      "light": {
+        "value": "#afb5c2",
+        "ref": "neutral/400"
+      },
+      "dark": {
+        "value": "#3c404b",
+        "ref": "neutral/200-dark"
+      }
+    },
+    "fill/hover": {
+      "collection": "Theme",
+      "light": {
+        "value": "#18191b0d"
+      },
+      "dark": {
+        "value": "#23252b",
+        "ref": "neutral/50-dark"
+      }
+    },
+    "fill/input": {
+      "collection": "Theme",
+      "light": {
+        "value": "#ffffff",
+        "ref": "fill/base"
+      },
+      "dark": {
+        "value": "#0f1010",
+        "ref": "statics/black"
+      }
+    },
+    "fill/input-disabled": {
+      "collection": "Theme",
+      "light": {
+        "value": "#f7f9f9",
+        "ref": "statics/light"
+      },
+      "dark": {
+        "value": "#18191b",
+        "ref": "statics/dark"
+      }
+    },
+    "fill/neutral/expressive": {
+      "collection": "Theme",
+      "light": {
+        "value": "#5c6475",
+        "ref": "neutral/800"
+      },
+      "dark": {
+        "value": "#393e47",
+        "ref": "neutral/1000"
+      }
+    },
+    "fill/neutral/subtle": {
+      "collection": "Theme",
+      "light": {
+        "value": "#f7f9f9",
+        "ref": "statics/light"
+      },
+      "dark": {
+        "value": "#23252b",
+        "ref": "neutral/50-dark"
+      }
+    },
+    "fill/overlay": {
+      "collection": "Theme",
+      "light": {
+        "value": "#e8eaee",
+        "ref": "neutral/100"
+      },
+      "dark": {
+        "value": "#0f1010",
+        "ref": "statics/black"
+      }
+    },
+    "fill/press": {
+      "collection": "Theme",
+      "light": {
+        "value": "#18191b14"
+      },
+      "dark": {
+        "value": "#292c33",
+        "ref": "neutral/100-dark"
+      }
+    },
+    "fill/success/subtle": {
+      "collection": "Theme",
+      "light": {
+        "value": "#e4f7e4",
+        "ref": "green/50"
+      },
+      "dark": {
+        "value": "#162918",
+        "ref": "green/50-dark"
+      }
+    },
+    "fill/tooltip": {
+      "collection": "Theme",
+      "light": {
+        "value": "#18191b",
+        "ref": "statics/dark"
+      },
+      "dark": {
+        "value": "#3c404b",
+        "ref": "neutral/200-dark"
+      }
+    },
+    "fill/warning/subtle": {
+      "collection": "Theme",
+      "light": {
+        "value": "#fff1c1",
+        "ref": "yellow/50"
+      },
+      "dark": {
+        "value": "#3b170b",
+        "ref": "yellow/50-dark"
+      }
+    },
+    "stroke/accent": {
+      "collection": "Theme",
+      "light": {
+        "value": "#badcff",
+        "ref": "blue/200"
+      },
+      "dark": {
+        "value": "#243950",
+        "ref": "blue/200-dark"
+      }
+    },
+    "stroke/alert": {
+      "collection": "Theme",
+      "light": {
+        "value": "#fbcec5",
+        "ref": "red/200"
+      },
+      "dark": {
+        "value": "#811414",
+        "ref": "red/200-dark"
+      }
+    },
+    "stroke/base": {
+      "collection": "Theme",
+      "light": {
+        "value": "#d5d9e0",
+        "ref": "neutral/200"
+      },
+      "dark": {
+        "value": "#3c404b",
+        "ref": "neutral/200-dark"
+      }
+    },
+    "stroke/disabled": {
+      "collection": "Theme",
+      "light": {
+        "value": "#e8eaee",
+        "ref": "neutral/100"
+      },
+      "dark": {
+        "value": "#292c33",
+        "ref": "neutral/100-dark"
+      }
+    },
+    "stroke/error": {
+      "collection": "Theme",
+      "light": {
+        "value": "#f25854",
+        "ref": "red/600"
+      },
+      "dark": {
+        "value": "#ed1110",
+        "ref": "red/700"
+      }
+    },
+    "stroke/highlight": {
+      "collection": "Theme",
+      "light": {
+        "value": "#0074ea",
+        "ref": "blue/700"
+      },
+      "dark": {
+        "value": "#1d8dff",
+        "ref": "blue/600"
+      }
+    },
+    "stroke/hover": {
+      "collection": "Theme",
+      "light": {
+        "value": "#c2c7d1",
+        "ref": "neutral/300"
+      },
+      "dark": {
+        "value": "#4c515f",
+        "ref": "neutral/300-dark"
+      }
+    },
+    "stroke/subtle": {
+      "collection": "Theme",
+      "light": {
+        "value": "#18191b1a",
+        "ref": "statics/Stroke"
+      },
+      "dark": {
+        "value": "#ffffff1a"
+      }
+    },
+    "stroke/success": {
+      "collection": "Theme",
+      "light": {
+        "value": "#bfe1bf",
+        "ref": "green/200"
+      },
+      "dark": {
+        "value": "#1a4a1d",
+        "ref": "green/200-dark"
+      }
+    },
+    "stroke/warning": {
+      "collection": "Theme",
+      "light": {
+        "value": "#ffd37c",
+        "ref": "yellow/200"
+      },
+      "dark": {
+        "value": "#882c06",
+        "ref": "yellow/200-dark"
+      }
+    }
+  },
+  "dimension": {
+    "font/line-height/display-lg": 44,
+    "font/line-height/display-md": 33,
+    "font/line-height/text-lg": 25,
+    "font/line-height/text-md": 22,
+    "font/line-height/text-sm": 20,
+    "font/line-height/text-xl": 28,
+    "font/line-height/text-xs": 16,
+    "font/paragraph-spacing/Text x-small": 0,
+    "font/paragraph-spacing/display-lg": 0,
+    "font/paragraph-spacing/display-md": 0,
+    "font/paragraph-spacing/text-lg": 0,
+    "font/paragraph-spacing/text-md": 0,
+    "font/paragraph-spacing/text-sm": 0,
+    "font/paragraph-spacing/text-xl": 0,
+    "font/size/display-lg": 32,
+    "font/size/display-md": 24,
+    "font/size/text-lg": 18,
+    "font/size/text-md": 16,
+    "font/size/text-sm": 14,
+    "font/size/text-xl": 20,
+    "font/size/text-xs": 12,
+    "font/weight/bold": 700,
+    "font/weight/medium": 500,
+    "font/weight/regular": 400,
+    "font/weight/semibold": 600,
+    "radius/full": 1000,
+    "radius/lg": 12,
+    "radius/md": 8,
+    "radius/none": 0,
+    "radius/sm": 4,
+    "radius/xl": 16,
+    "spacing/2xl": 40,
+    "spacing/2xs": 4,
+    "spacing/3xl": 48,
+    "spacing/3xs": 2,
+    "spacing/lg": 24,
+    "spacing/md": 16,
+    "spacing/ml": 20,
+    "spacing/ms": 12,
+    "spacing/none": 0,
+    "spacing/sm": 8,
+    "spacing/xl": 32,
+    "spacing/xs": 6
+  },
+  "primitive": {
+    "Color": "#ffe0a2",
+    "Swipe": "#f9d5ce",
+    "blue/100": "#daecff",
+    "blue/100-dark": "#1f2d3b",
+    "blue/1000": "#003b77",
+    "blue/1000-dark": "#b1d5fb",
+    "blue/200": "#badcff",
+    "blue/200-dark": "#243950",
+    "blue/300": "#98cbff",
+    "blue/300-dark": "#284563",
+    "blue/400": "#75b9ff",
+    "blue/400-dark": "#2b527a",
+    "blue/50": "#e5f2ff",
+    "blue/50-dark": "#152433",
+    "blue/500": "#4da5ff",
+    "blue/500-dark": "#2d5f95",
+    "blue/600": "#1d8dff",
+    "blue/600-dark": "#2d72b3",
+    "blue/700": "#0074ea",
+    "blue/700-dark": "#3486db",
+    "blue/800": "#005cb9",
+    "blue/800-dark": "#5ca5ef",
+    "blue/900": "#004890",
+    "blue/900-dark": "#8dc2f9",
+    "green/100": "#dcefdc",
+    "green/100-dark": "#1f3a22",
+    "green/1000": "#1c461f",
+    "green/1000-dark": "#b0dbb0",
+    "green/200": "#bfe1bf",
+    "green/200-dark": "#1a4a1d",
+    "green/300": "#a1d3a1",
+    "green/300-dark": "#125e13",
+    "green/400": "#81c481",
+    "green/400-dark": "#0a720b",
+    "green/50": "#e4f7e4",
+    "green/50-dark": "#162918",
+    "green/500": "#5eb45e",
+    "green/500-dark": "#018601",
+    "green/600": "#35a135",
+    "green/600-dark": "#219821",
+    "green/700": "#058b05",
+    "green/700-dark": "#49ab49",
+    "green/800": "#007200",
+    "green/800-dark": "#6bbb6b",
+    "green/900": "#155517",
+    "green/900-dark": "#8ecb8e",
+    "neutral/100": "#e8eaee",
+    "neutral/100-dark": "#292c33",
+    "neutral/1000": "#393e47",
+    "neutral/1000-dark": "#ccd0d9",
+    "neutral/200": "#d5d9e0",
+    "neutral/200-dark": "#3c404b",
+    "neutral/300": "#c2c7d1",
+    "neutral/300-dark": "#4c515f",
+    "neutral/400": "#afb5c2",
+    "neutral/400-dark": "#5a6172",
+    "neutral/50": "#f0f2f4",
+    "neutral/50-dark": "#23252b",
+    "neutral/500": "#9ba2b2",
+    "neutral/500-dark": "#6a7387",
+    "neutral/600": "#858ea1",
+    "neutral/600-dark": "#858ea1",
+    "neutral/700": "#6f798e",
+    "neutral/700-dark": "#8f97a8",
+    "neutral/800": "#5c6475",
+    "neutral/800-dark": "#a2a9b8",
+    "neutral/900": "#464b57",
+    "neutral/900-dark": "#b6bcc8",
+    "red/100": "#fde5e0",
+    "red/100-dark": "#641010",
+    "red/1000": "#7e0000",
+    "red/1000-dark": "#fdc2b6",
+    "red/200": "#fbcec5",
+    "red/200-dark": "#811414",
+    "red/300": "#f9b6ae",
+    "red/300-dark": "#a01919",
+    "red/400": "#f79c95",
+    "red/400-dark": "#be1e1e",
+    "red/50": "#ffece8",
+    "red/50-dark": "#400a0a",
+    "red/500": "#f57e78",
+    "red/500-dark": "#e02323",
+    "red/600": "#f25854",
+    "red/600-dark": "#f1433b",
+    "red/700": "#ed1110",
+    "red/700-dark": "#f76b59",
+    "red/800": "#bf0000",
+    "red/800-dark": "#fb8971",
+    "red/900": "#970000",
+    "red/900-dark": "#fca694",
+    "statics/black": "#0f1010",
+    "statics/dark": "#18191b",
+    "statics/light": "#f7f9f9",
+    "statics/transparent": "#00000000",
+    "statics/white": "#ffffff",
+    "wab": "#d80100",
+    "yellow/100": "#ffe6ab",
+    "yellow/100-dark": "#712003",
+    "yellow/1000": "#6b1d00",
+    "yellow/1000-dark": "#fddd9c",
+    "yellow/200": "#ffd37c",
+    "yellow/200-dark": "#882c06",
+    "yellow/300": "#ffc061",
+    "yellow/300-dark": "#a23907",
+    "yellow/400": "#ffa342",
+    "yellow/400-dark": "#bb4606",
+    "yellow/50": "#fff1c1",
+    "yellow/50-dark": "#3b170b",
+    "yellow/500": "#ff8624",
+    "yellow/500-dark": "#d85504",
+    "yellow/600": "#f67013",
+    "yellow/600-dark": "#ee6807",
+    "yellow/700": "#e55e00",
+    "yellow/700-dark": "#f18b2d",
+    "yellow/800": "#c24000",
+    "yellow/800-dark": "#f3a84e",
+    "yellow/900": "#942a00",
+    "yellow/900-dark": "#f7c373"
+  },
+  "typography": {
+    "Callout / Bold": {
+      "family": "SF Pro Text",
+      "style": "Semibold",
+      "size": 16,
+      "lineHeight": 21,
+      "letterSpacing": -0.3199999928474426
+    },
+    "Display large/Bold": {
+      "family": "Noto Sans",
+      "style": "Bold",
+      "size": 32,
+      "lineHeight": 44,
+      "letterSpacing": 0
+    },
+    "Display large/Medium": {
+      "family": "Noto Sans",
+      "style": "Medium",
+      "size": 32,
+      "lineHeight": 44,
+      "letterSpacing": 0
+    },
+    "Display large/Regular": {
+      "family": "Noto Sans",
+      "style": "Regular",
+      "size": 32,
+      "lineHeight": 44,
+      "letterSpacing": 0
+    },
+    "Display large/Semi-bold": {
+      "family": "Noto Sans",
+      "style": "Display SemiBold",
+      "size": 32,
+      "lineHeight": 44,
+      "letterSpacing": 0
+    },
+    "Display medium/Bold": {
+      "family": "Noto Sans",
+      "style": "Display Bold",
+      "size": 24,
+      "lineHeight": 33,
+      "letterSpacing": 0
+    },
+    "Display medium/Medium": {
+      "family": "Noto Sans",
+      "style": "Display Medium",
+      "size": 24,
+      "lineHeight": 33,
+      "letterSpacing": 0
+    },
+    "Display medium/Regular": {
+      "family": "Noto Sans",
+      "style": "Regular",
+      "size": 24,
+      "lineHeight": 33,
+      "letterSpacing": 0
+    },
+    "Display medium/Semi-bold": {
+      "family": "Noto Sans",
+      "style": "Display SemiBold",
+      "size": 24,
+      "lineHeight": 33,
+      "letterSpacing": 0
+    },
+    "Text large/Bold": {
+      "family": "Noto Sans",
+      "style": "Display Bold",
+      "size": 18,
+      "lineHeight": 25,
+      "letterSpacing": 0
+    },
+    "Text large/Regular": {
+      "family": "Noto Sans",
+      "style": "Regular",
+      "size": 18,
+      "lineHeight": 25,
+      "letterSpacing": 0
+    },
+    "Text medium/Medium": {
+      "family": "Noto Sans",
+      "style": "Medium",
+      "size": 16,
+      "lineHeight": 22,
+      "letterSpacing": 0
+    },
+    "Text medium/Regular": {
+      "family": "Noto Sans",
+      "style": "Regular",
+      "size": 16,
+      "lineHeight": 22,
+      "letterSpacing": 0
+    },
+    "Text medium/Semi-bold": {
+      "family": "Noto Sans",
+      "style": "Display SemiBold",
+      "size": 16,
+      "lineHeight": 22,
+      "letterSpacing": 0
+    },
+    "Text small/Bold": {
+      "family": "Noto Sans",
+      "style": "Bold",
+      "size": 14,
+      "lineHeight": 20,
+      "letterSpacing": 0
+    },
+    "Text small/Medium": {
+      "family": "Noto Sans",
+      "style": "Display Medium",
+      "size": 14,
+      "lineHeight": 20,
+      "letterSpacing": 0
+    },
+    "Text small/Regular": {
+      "family": "Noto Sans",
+      "style": "Regular",
+      "size": 14,
+      "lineHeight": 20,
+      "letterSpacing": 0
+    },
+    "Text small/Semi-bold": {
+      "family": "Noto Sans",
+      "style": "Display SemiBold",
+      "size": 14,
+      "lineHeight": 20,
+      "letterSpacing": 0
+    },
+    "Text x-large/Bold": {
+      "family": "Noto Sans",
+      "style": "Bold",
+      "size": 20,
+      "lineHeight": 28,
+      "letterSpacing": 0
+    },
+    "Text x-large/Medium": {
+      "family": "Noto Sans",
+      "style": "Medium",
+      "size": 20,
+      "lineHeight": 28,
+      "letterSpacing": 0
+    },
+    "Text x-large/Regular": {
+      "family": "Noto Sans",
+      "style": "Regular",
+      "size": 20,
+      "lineHeight": 28,
+      "letterSpacing": 0
+    },
+    "Text x-large/Semi-bold": {
+      "family": "Noto Sans",
+      "style": "Display SemiBold",
+      "size": 20,
+      "lineHeight": 28,
+      "letterSpacing": 0
+    },
+    "Text x-small/Bold": {
+      "family": "Noto Sans",
+      "style": "Bold",
+      "size": 12,
+      "lineHeight": 16,
+      "letterSpacing": 0
+    },
+    "Text x-small/Medium": {
+      "family": "Noto Sans",
+      "style": "Medium",
+      "size": 12,
+      "lineHeight": 16,
+      "letterSpacing": 0
+    },
+    "Text x-small/Regular": {
+      "family": "Noto Sans",
+      "style": "Regular",
+      "size": 12,
+      "lineHeight": 16,
+      "letterSpacing": 0
+    },
+    "Text x-small/Semi-bold": {
+      "family": "Noto Sans",
+      "style": "Display SemiBold",
+      "size": 12,
+      "lineHeight": 16,
+      "letterSpacing": 0
+    }
+  }
+}
