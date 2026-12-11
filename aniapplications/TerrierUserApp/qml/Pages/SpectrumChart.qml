@@ -130,7 +130,11 @@ Rectangle {
         onClicked: spectrumChart.backClicked()
     }
 
-    onGraphDataChanged: {
+    onGraphDataChanged: loadGraph()
+    Component.onCompleted: loadGraph()
+
+    /** @brief Shows graphData in the series and fits the axes to it. */
+    function loadGraph() {
         // One bulk update instead of one append (and redraw) per channel.
         const maxCount = AppInterface.setSpectrumPoints(lineSeries, spectrumChart.graphData || [])
         const count = spectrumChart.graphData ? spectrumChart.graphData.length : 0

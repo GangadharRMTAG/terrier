@@ -10,6 +10,7 @@
 
 #include <QObject>
 #include <QtQml/qqmlregistration.h>
+#include <QHash>
 #include <QList>
 #include <QSet>
 #include <QTimer>
@@ -692,12 +693,11 @@ private:
                                       double minVal, double maxVal);
 
     /**
-     * @brief Checks whether an actions list contains @p actionID.
-     * @param actions List of action maps.
-     * @param actionID Action identifier.
-     * @return @c true if found.
+     * @brief Rebuilds the permission lookup tables from m_actionsData.
+     * @details Called whenever the permissions change, so hasActionPermission() and
+     * isActionDisabled() are simple lookups instead of walking the nested data per call.
      */
-    static bool checkActionsList(const QVariantList &actions, const QString &actionID);
+    void rebuildActionIndex();
 
     /**
      * @brief Stores the logged-in user's "actionsData" permissions.
@@ -731,6 +731,8 @@ private:
     QString m_userType;  ///< Logged-in user type.
     bool m_isLoggedIn = false;  ///< Login state.
     QVariantMap m_actionsData;  ///< Logged-in user's action permissions.
+    QSet<QString> m_permittedActions;  ///< Action ids (and legacy keys) listed in m_actionsData.
+    QHash<QString, bool> m_actionDisabled;  ///< Action id -> listed with status false (first entry wins).
 };
 
 #endif // REMOTEANALYSISMANAGER_H

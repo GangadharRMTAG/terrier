@@ -430,44 +430,7 @@ bool RemoteAnalysisManager::hasActionPermission(const QString &actionID) const
     if (!m_isLoggedIn || m_actionsData.isEmpty())
         return true;
 
-    // mainTrayActions is a list of groups -> subGroups -> actions[] each with
-    // an "actionID" and a "status".
-    const QVariantList tray = m_actionsData.value(QStringLiteral("mainTrayActions")).toList();
-    for (const QVariant &groupV : tray) {
-        const QVariantMap group = groupV.toMap();
-        const QVariantList subGroups = group.value(QStringLiteral("subGroups")).toList();
-        if (subGroups.isEmpty()) {
-            if (checkActionsList(group.value(QStringLiteral("actions")).toList(), actionID))
-                return true;
-        }
-        for (const QVariant &sgV : subGroups) {
-            const QVariantMap sg = sgV.toMap();
-            const QVariantList actions = sg.value(QStringLiteral("actions")).toList();
-            if (checkActionsList(actions, actionID))
-                return true;
-        }
-    }
-
-    return false;
-}
-
-/**
- * @brief Checks whether an actions list contains @p actionID.
- */
-bool RemoteAnalysisManager::checkActionsList(const QVariantList &actions, const QString &actionID)
-{
-    for (const QVariant &aV : actions) {
-        const QVariantMap a = aV.toMap();
-        const QString id = a.value(QStringLiteral("actionID")).toString();
-        if (id.isEmpty())
-            continue;
-        if (id == actionID)
-            return true;
-        // actionID may be stored as a plain key in non-standard payloads.
-        if (a.contains(actionID))
-            return true;
-    }
-    return false;
+    return m_permittedActions.contains(actionID);
 }
 
 /**
@@ -478,27 +441,47 @@ bool RemoteAnalysisManager::isActionDisabled(const QString &actionID) const
     if (actionID.isEmpty() || !m_isLoggedIn || m_actionsData.isEmpty())
         return false;
 
-    const QVariantMap map = m_actionsData;
+    return m_actionDisabled.value(actionID, false);
+}
 
-    // mainTrayActions groups -> subGroups -> actions[] each carry "status".
-    const QVariantList tray = map.value(QStringLiteral("mainTrayActions")).toList();
+/**
+ * @brief Rebuilds the permission lookup tables from m_actionsData.
+ * @details mainTrayActions is a list of groups; a group's actions are in its
+ * "subGroups"[].actions, or in its own "actions" when it has no subgroups. Each
+ * action has an "actionID" and a "status" (false = shown but disabled).
+ */
+void RemoteAnalysisManager::rebuildActionIndex()
+{
+    m_permittedActions.clear();
+    m_actionDisabled.clear();
+
+    const QVariantList tray = m_actionsData.value(QStringLiteral("mainTrayActions")).toList();
     for (const QVariant &groupV : tray) {
         const QVariantMap group = groupV.toMap();
         const QVariantList subGroups = group.value(QStringLiteral("subGroups")).toList();
+
         QVariantList actions;
         if (subGroups.isEmpty())
             actions = group.value(QStringLiteral("actions")).toList();
         else
             for (const QVariant &sgV : subGroups)
                 actions << sgV.toMap().value(QStringLiteral("actions")).toList();
+
         for (const QVariant &aV : actions) {
-            const QVariantMap a = aV.toMap();
-            if (a.value(QStringLiteral("actionID")).toString() == actionID)
-                return !a.value(QStringLiteral("status")).toBool();
+            const QVariantMap action = aV.toMap();
+            const QString id = action.value(QStringLiteral("actionID")).toString();
+            if (id.isEmpty())
+                continue;
+
+            m_permittedActions.insert(id);
+            // Non-standard payloads may also carry the action id as a plain key.
+            for (auto it = action.constKeyValueBegin(); it != action.constKeyValueEnd(); ++it)
+                m_permittedActions.insert(it->first);
+
+            if (!m_actionDisabled.contains(id))
+                m_actionDisabled.insert(id, !action.value(QStringLiteral("status")).toBool());
         }
     }
-
-    return false;
 }
 
 
@@ -829,6 +812,7 @@ void RemoteAnalysisManager::handleActionsData(const QJsonObject &params,
     const QVariantMap map = actionsValue.toObject().toVariantMap();
     if (map != m_actionsData) {
         m_actionsData = map;
+        rebuildActionIndex();
         emit actionsDataChanged();
     }
 }
@@ -1406,6 +1390,7 @@ void RemoteAnalysisManager::logout()
     // Session permissions
     m_userType.clear();
     m_actionsData.clear();
+    rebuildActionIndex();
     if (m_isLoggedIn) {
         m_isLoggedIn = false;
         emit isLoggedInChanged();

@@ -643,62 +643,71 @@ Item {
             }
 
             /**
-         * @brief Image viewer overlay
-         * @details Full-screen overlay that displays an image when showImages is true.
-         *          Can be closed using the Close button.
-         */
-            Rectangle {
+             * @brief Image viewer overlay, created only while showImages is true.
+             * @details Can be closed using the Close button.
+             */
+            Loader {
                 anchors.fill: parent
-                visible: resultDelegate.showImages  // Only visible when image button is clicked
-                color: Styles.theme.cardBackground
                 z: 10
+                active: resultDelegate.showImages
+                sourceComponent: Rectangle {
+                    color: Styles.theme.cardBackground
 
-                Column {
-                    anchors.fill: parent
-                    // Close button to hide the image viewer
-                    spacing: Styles.theme.scaleHeight(20)
+                    Column {
+                        anchors.fill: parent
+                        spacing: Styles.theme.scaleHeight(20)
 
-                    Button {
-                        text: "Close"
-                        width: Styles.theme.scaleWidth(80)
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        onClicked: {
-                            resultDelegate.showImages = false
+                        // Close button to hide the image viewer
+                        Button {
+                            text: "Close"
+                            width: Styles.theme.scaleWidth(80)
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            onClicked: {
+                                resultDelegate.showImages = false
+                            }
                         }
-                    }
-                    // Image display container
-                    Rectangle{
-                        id: imageViewer
-                        width: parent.width
-                        height: parent.height - Styles.theme.scaleHeight(100)
-                        color: Styles.color.transparent
+                        // Image display container
+                        Rectangle {
+                            width: parent.width
+                            height: parent.height - Styles.theme.scaleHeight(100)
+                            color: Styles.color.transparent
 
-                        Image {
-                            anchors.fill: parent
-                            source: "qrc:/img2.png"
+                            Image {
+                                anchors.fill: parent
+                                // Decode at display size instead of the full image resolution.
+                                sourceSize.width: width
+                                sourceSize.height: height
+                                source: "qrc:/img2.png"
+                            }
                         }
                     }
                 }
             }
 
-            NotesPanel{
-                id: notesPanel
+            /** @brief Notes overlay, created only while showNotes is true. */
+            Loader {
                 anchors.fill: parent
-                visible: resultDelegate.showNotes
-                notesData : resultDelegate.testInfo
                 z: 20
-                onCloseNotes:{
-                    resultDelegate.showNotes = false
+                active: resultDelegate.showNotes
+                sourceComponent: NotesPanel {
+                    notesData: resultDelegate.testInfo
+                    onCloseNotes: {
+                        resultDelegate.showNotes = false
+                    }
                 }
             }
-            SpectrumChart{
+
+            /** @brief Spectrum overlay, created only while showChart is true (charts are costly to build). */
+            Loader {
                 anchors.fill: parent
-                visible: resultDelegate.showChart
                 z: 20
-                graphData: resultDelegate.chartData
-                onBackClicked: {
-                    root.scrollingEnabled = !root.scrollingEnabled
-                    resultDelegate.showChart = false
+                active: resultDelegate.showChart
+                sourceComponent: SpectrumChart {
+                    graphData: resultDelegate.chartData
+                    onBackClicked: {
+                        root.scrollingEnabled = !root.scrollingEnabled
+                        resultDelegate.showChart = false
+                    }
                 }
             }
         }

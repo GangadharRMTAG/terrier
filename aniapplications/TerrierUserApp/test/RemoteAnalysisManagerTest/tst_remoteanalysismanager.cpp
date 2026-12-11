@@ -81,6 +81,7 @@ private slots:
     void batchModeTemplatesForwarded();
     void pdfTemplateListKeepsStrings();
     void permissionsAndElementOrder();
+    void permissionsWithoutSubGroups();
     void logoutClearsSession();
 };
 
@@ -279,6 +280,33 @@ void RemoteAnalysisManagerTest::permissionsAndElementOrder()
     QVERIFY(!manager.isActionDisabled(QStringLiteral("BEAM")));
     QCOMPARE(order.count(), 1);
     QCOMPARE(order.at(0).at(0).toJsonObject(), elementOrder);
+}
+
+/**
+ * @brief Actions directly in a group are used; the first entry of a repeated id wins; logout resets.
+ */
+void RemoteAnalysisManagerTest::permissionsWithoutSubGroups()
+{
+    MiddlewareClient client;
+    RemoteAnalysisManager manager(&client);
+    emit client.jsonReceived(loginResponse(0, QStringLiteral("Operator")));
+
+    const QJsonArray actions{ QJsonObject{ { "actionID", "SAVE" }, { "status", false } },
+                              QJsonObject{ { "actionID", "SAVE" }, { "status", true } },
+                              QJsonObject{ { "actionID", "" }, { "status", true } } };
+    const QJsonObject actionsData{
+        { "mainTrayActions", QJsonArray{ QJsonObject{ { "actions", actions } } } }
+    };
+    emit client.jsonReceived(response(403, QJsonObject{ { "actionsData", actionsData } }));
+
+    QVERIFY(manager.hasActionPermission(QStringLiteral("SAVE")));
+    QVERIFY(manager.isActionDisabled(QStringLiteral("SAVE")));
+    QVERIFY(!manager.hasActionPermission(QStringLiteral("OTHER")));
+
+    QTest::ignoreMessage(QtInfoMsg, "Logout: clearing session data");
+    manager.logout();
+    QVERIFY(manager.hasActionPermission(QStringLiteral("OTHER")));
+    QVERIFY(!manager.isActionDisabled(QStringLiteral("SAVE")));
 }
 
 /**
