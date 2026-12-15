@@ -106,6 +106,28 @@ void RemoteAnalysisManager::addNewerRecords()
     pumpFetchQueue();
 }
 
+void RemoteAnalysisManager::sortChemistryTable(QList<QVariantMap> &table, int role, Qt::SortOrder order)
+{
+    std::sort(table.begin(), table.end(), [role, order](const QVariantMap &a, const QVariantMap &b) {
+        const auto cmp = [order](const auto &l, const auto &r) { return order == Qt::AscendingOrder ? l < r : l > r; };
+        switch (role) {
+        case ElementNameRole:   return cmp(a.value(QStringLiteral("elementName")).toString(), b.value(QStringLiteral("elementName")).toString());
+        case ConcentrationRole: return cmp(a.value(QStringLiteral("concentration")).toDouble(), b.value(QStringLiteral("concentration")).toDouble());
+        case ErrorRole:         return cmp(a.value(QStringLiteral("error")).toDouble(), b.value(QStringLiteral("error")).toDouble());
+        }
+        return false;
+    });
+}
+
+void RemoteAnalysisManager::applyCurrentSort(Model *model) const
+{
+    if (!model || m_lastSortedColumn < 0)
+        return;
+    auto table = model->table();
+    sortChemistryTable(table, m_lastSortedColumn, m_currentOrder);
+    model->setTable(table);
+}
+
 /**
  * @brief Sorts the chemistry table of every loaded result.
  */
@@ -115,36 +137,11 @@ void RemoteAnalysisManager::sort(int role, Qt::SortOrder order)
         return;
 
     emit dataAboutToReset();
-
     for (Model *item : m_results) {
         auto table = item->table();
-
-        std::sort(table.begin(), table.end(),
-                  [role, order](const QVariantMap &a, const QVariantMap &b) {
-
-                      switch (role) {
-                      case ElementNameRole:
-                          return (order == Qt::AscendingOrder)
-                                     ? a["elementName"].toString() < b["elementName"].toString()
-                                     : a["elementName"].toString() > b["elementName"].toString();
-
-                      case ConcentrationRole:
-                          return (order == Qt::AscendingOrder)
-                                     ? a["concentration"].toDouble() < b["concentration"].toDouble()
-                                     : a["concentration"].toDouble() > b["concentration"].toDouble();
-
-                      case ErrorRole:
-                          return (order == Qt::AscendingOrder)
-                                     ? a["error"].toDouble() < b["error"].toDouble()
-                                     : a["error"].toDouble() > b["error"].toDouble();
-                      }
-
-                      return false;
-                  });
-
+        sortChemistryTable(table, role, order);
         item->setTable(table);
     }
-
     emit dataReset();
 }
 
@@ -256,6 +253,7 @@ Model *RemoteAnalysisManager::createModelFromJson(const QJsonObject &source)
     if (!result->fromJsonObject(source))
         qCWarning(lcAnalysis).noquote() << "Test result has fields of the wrong type; showing it with defaults:"
                                         << QJsonDocument(source).toJson(QJsonDocument::Compact);
+    applyCurrentSort(result);
     return result;
 }
 
@@ -284,8 +282,8 @@ void RemoteAnalysisManager::loadInitialSnapshot(const QJsonObject &snapshot)
 
     const QJsonArray results = snapshot.value(QStringLiteral("results")).toArray();
 
-    m_results = createModelsFromJsonArray(results);
     applySortMetadata(snapshot);
+    m_results = createModelsFromJsonArray(results);
 
     setLastError(QString());
     emit dataReset();
@@ -299,6 +297,7 @@ void RemoteAnalysisManager::loadInitialSnapshot(const QJsonObject &snapshot)
  */
 void RemoteAnalysisManager::appendOlderSnapshot(const QJsonObject &snapshot)
 {
+    applySortMetadata(snapshot);
     const QList<Model *> newModels =
         createModelsFromJsonArray(snapshot.value(QStringLiteral("results")).toArray());
     const int deleteCount = snapshot.value(QStringLiteral("deleteCount")).toInt(0);
@@ -323,7 +322,6 @@ void RemoteAnalysisManager::appendOlderSnapshot(const QJsonObject &snapshot)
         emit rowsRemoved(0, last);
     }
 
-    applySortMetadata(snapshot);
     setLastError(QString());
     emit snapshotChanged();
     emit sortChanged();
@@ -334,6 +332,7 @@ void RemoteAnalysisManager::appendOlderSnapshot(const QJsonObject &snapshot)
  */
 void RemoteAnalysisManager::prependNewerSnapshot(const QJsonObject &snapshot)
 {
+    applySortMetadata(snapshot);
     const QList<Model *> newModels = createModelsFromJsonArray(snapshot.value(QStringLiteral("results")).toArray());
     const int deleteCount = snapshot.value(QStringLiteral("deleteCount")).toInt(0);
 
@@ -358,7 +357,6 @@ void RemoteAnalysisManager::prependNewerSnapshot(const QJsonObject &snapshot)
         emit rowsRemoved(first, last);
     }
 
-    applySortMetadata(snapshot);
     setLastError(QString());
     emit snapshotChanged();
     emit sortChanged();
@@ -840,6 +838,7 @@ void RemoteAnalysisManager::keepResultInModel(Model *model)
         }
     }
 
+    applyCurrentSort(model);
     emit rowsAboutToBeInserted(insertAt, insertAt);
     m_results.insert(insertAt, model);
     if (testId > 0)

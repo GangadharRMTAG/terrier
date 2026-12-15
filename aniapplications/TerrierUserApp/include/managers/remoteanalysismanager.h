@@ -670,6 +670,15 @@ private:
      * @return New Models (caller takes ownership).
      */
     QList<Model *> createModelsFromJsonArray(const QJsonArray &array);
+    /**
+     * @brief Sorts one model's chemistry table using the active sort, if any.
+     * @param model Result to sort in place.
+     */
+    void applyCurrentSort(Model *model) const;
+    /**
+     * @brief Sorts chemistry table rows by role/order.
+     */
+    static void sortChemistryTable(QList<QVariantMap> &table, int role, Qt::SortOrder order);
 
     /**
      * @brief Creates a Model from a command 101 test result.
