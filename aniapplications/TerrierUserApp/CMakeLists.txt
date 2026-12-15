@@ -5,6 +5,14 @@ cmake_minimum_required(VERSION 3.16)
 
 project(TerrierApplication LANGUAGES CXX)
 
+# Default to an optimised build: a device build configured without
+# -DCMAKE_BUILD_TYPE would otherwise compile without -O2.
+get_property(TERRIER_MULTI_CONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+if(NOT TERRIER_MULTI_CONFIG AND NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type (Debug, Release, RelWithDebInfo, MinSizeRel)" FORCE)
+    message(STATUS "No build type given; using Release")
+endif()
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 

@@ -25,7 +25,8 @@ Rectangle {
         id: chartView
         anchors.fill: parent
         anchors.bottomMargin: 8
-        antialiasing: true
+        // Software antialiasing is costly on the device; the curve is drawn by the GPU there.
+        antialiasing: !AppInterface.isIMXBuild
         legend.visible: false
         backgroundColor: Styles.theme.cardBackground
         ValueAxis {
@@ -59,6 +60,9 @@ Rectangle {
         }
         LineSeries {
             id: lineSeries
+            // GPU drawing on the i.MX6 (OpenGL ES). Desktop Qt 6 may render with Direct3D,
+            // which Qt Charts' OpenGL series do not support, so keep software drawing there.
+            useOpenGL: AppInterface.isIMXBuild
             pointsVisible: false
             pointLabelsVisible: false
             color: Styles.color.pureBlackColor

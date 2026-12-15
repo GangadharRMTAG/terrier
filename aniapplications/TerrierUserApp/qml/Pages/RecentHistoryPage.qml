@@ -677,7 +677,7 @@ Item {
                                 // Decode at display size instead of the full image resolution.
                                 sourceSize.width: width
                                 sourceSize.height: height
-                                source: "qrc:/img2.png"
+                                source: "qrc:/img2.jpg"
                             }
                         }
                     }
