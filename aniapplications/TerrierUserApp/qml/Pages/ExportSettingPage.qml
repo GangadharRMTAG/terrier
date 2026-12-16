@@ -46,14 +46,23 @@ SettingsPage {
     objectName: "ExportPage"
     pageData : AppInterface.settings.exportSettings
 
+    /**
+     * @brief Returns @p value, or @p defaultValue when it is undefined.
+     * @param value Value to check.
+     * @param defaultValue Fallback value.
+     * @return @p value or @p defaultValue.
+     */
+    function verify(value, defaultValue) {
+        return value !== undefined ? value : defaultValue
+    }
+
     /** @brief Stores the edited export settings and sends them to the middleware. */
     function doSave() {
         let cfg = currentPageData
         if(!cfg){
             return
         }
-        // Keep the layout in which the middleware sends the settings.
-        AppInterface.settings.exportSettings = { "export": cfg }
+        AppInterface.settings.exportSettings = cfg
         AppInterface.analysis.setExportSettings(cfg)
     }
 
@@ -143,7 +152,7 @@ SettingsPage {
                 checked: exportPage.selectedFileType === "PDF"
                 onClicked: {
                     exportPage.selectedFileType = "PDF"
-                    exportPage.saveChanges()
+                    exportPage.doSave()
                     fileTypePopup.close()
                 }
             }
@@ -233,7 +242,7 @@ SettingsPage {
                             else {
                                 exportPage.selectedTemplate = templateDelegate.modelData
                             }
-                            exportPage.saveChanges()
+                            exportPage.doSave()
                             pdfTemplatePopup.close()
                         }
                     }
@@ -306,7 +315,7 @@ SettingsPage {
                     checked:exportPage.selectedDestination === modelData
                     onClicked: {
                         exportPage.selectedDestination =modelData
-                        exportPage.saveChanges()
+                        exportPage.doSave()
                         destinationPopup.close()
                     }
                 }
@@ -611,7 +620,7 @@ SettingsPage {
                     height: Styles.theme.scaleHeight(40)
                     anchors.left: parent.left
                     anchors.leftMargin: Styles.theme.scaleWidth(40)
-                    text: exportPage.customFileName
+                    text: "ExportData"
                     font.bold: true
                     font.pixelSize: Styles.theme.scaleHeight(14)
                     color: Styles.color.pureBlack
@@ -652,24 +661,31 @@ SettingsPage {
             }
         }
     }
-    /** @brief Fills the page from the received export settings. */
-    onDataLoaded: {
-        let data = _pageDataOriginal["export"] || _pageDataOriginal
-        let locations = data.locationList || {}
-        let override = data.templateOverride || {}
-        let fileName = data.fileName || {}
-        selectedFileType = data.fileType || ""
-        selectedPdfTemplate = data.selectedPdfLayout || ""
-        selectedTemplate = data.selectedTemplate || ""
-        selectedDestination = data.selectedLocation || ""
-        destinationList = [locations.location1, locations.location2, locations.location3]
-        aimingImage = override.inlineImage === true
-        sampleImage = override.spectrum === true
-        autoExport = data.autoExport === true
-        fileCustom = fileName.custom === true
-        fileDefault = fileName["default"] === true
-        customFileName = fileName.customFileName || "ExportData"
+    Component.onCompleted: {
+
+        AppInterface.analysis.getExportSettings()
+        if (AppInterface.settings.exportSettings &&AppInterface.settings.exportSettings &&AppInterface.settings.exportSettings.export) {
+            let exportData =AppInterface.settings.exportSettings.export
+            exportPage.selectedFileType = exportData.fileType
+            exportPage.selectedPdfTemplate = exportData.selectedPdfLayout
+            exportPage.selectedTemplate =exportData.selectedTemplate
+            exportPage.selectedDestination = exportData.selectedLocation
+            if(exportData.locationList)
+            {
+                exportPage.destinationList = [
+                            exportData.locationList.location1,
+                            exportData.locationList.location2,
+                            exportData.locationList.location3
+                        ]
+            }
+            exportPage.aimingImage =exportData.templateOverride.inlineImage
+            exportPage.sampleImage =exportData.templateOverride.spectrum
+            exportPage.autoExport =exportData.autoExport
+            exportPage.fileCustom =exportData.fileName.custom
+            exportPage.fileDefault =exportData.fileName.default
+            exportPage.customFileName =exportData.fileName.customFileName
+
+        }
     }
 
-    Component.onCompleted: AppInterface.analysis.getExportSettings()
 }

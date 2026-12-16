@@ -305,7 +305,7 @@ SettingsPage {
                                         border.width: 1
                                         radius: 2
                                     }
-                                    onEditingFinished: if (text !== String(beamRow.modelData.min)) table.setBeamValue(beamRow.index, "min", text)
+                                    onEditingFinished: table.setBeamValue(beamRow.index, "min", text)
                                 }
                                 TextField {
                                     id: maxField
@@ -325,7 +325,7 @@ SettingsPage {
                                         border.width: 1
                                         radius: 2
                                     }
-                                    onEditingFinished: if (text !== String(beamRow.modelData.max)) table.setBeamValue(beamRow.index, "max", text)
+                                    onEditingFinished: table.setBeamValue(beamRow.index, "max", text)
                                 }
                             }
                             Rectangle {

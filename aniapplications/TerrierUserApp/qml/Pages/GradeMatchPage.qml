@@ -144,8 +144,39 @@ SettingsPage{
     }
 
 
-    // Filled by loadPageData() once settings were received; the controls edit it in place.
-    currentPageData: ({})
+    currentPageData: {
+        "gradeMatchOptions": {
+            "forceLoad":
+                gradeMatchPage._pageDataOriginal.gradeMatchOptions.forceLoad,
+
+            "gradeMatch": {
+                "matchParams": {
+                    "cutOff": Number(showMatchNo.textValue),
+                    "nSigma": spinNSigma.value
+                },
+                "numberOfMatch": spinNoOfMatches.value,
+                "gradeMessage": chkGradeMessage.checked,
+                "nominalChemistry": chkNominalChem.checked,
+                "matchPseudoElement": chkMatchPseudoElement.checked,
+                "matchScale":gradeMatchPage._pageDataOriginal.gradeMatchOptions.gradeMatch.matchScale,
+                "showMatchNumber": chkMatchNumber.checked
+            },
+            "passFail": {
+                "matchParams": {
+                    "cutOff": Number(showMatch.textValue),
+                    "nSigma": passFailspinNSigma.value
+                },
+                "showMatchNumber": chkMatchNumber.checked,
+                "grade": butPassFailGradeSpec.text
+            },
+            "gradeCompare": {
+                "selected": gradeCompare.textPulldown,
+                "grade": butGradeCompareSpec.text
+            },
+            "gradeLibrary": gradeMatchPage._pageDataOriginal.gradeMatchOptions.gradeLibrary,
+            "trampLibrary": trampLibrary.textPulldown
+        }
+    }
 
     /** @brief Guards refreshCurrentPageData() against re-entrance. */
     property bool refreshingCurrentPageData: false
@@ -168,6 +199,10 @@ SettingsPage{
             return
         AppInterface.settings.gradeMatchSettings = currentPageData
         AppInterface.analysis.setGradeMatchSettings(currentPageData)
+    }
+
+    Component.onDestruction: {
+        doSave()
     }
 
     Column {
@@ -391,8 +426,7 @@ SettingsPage{
                                 return
 
                             if (gradeMatchPage.currentPageData && gradeMatchPage.currentPageData.gradeMatchOptions && gradeMatchPage.currentPageData.gradeMatchOptions.passFail && gradeMatchPage.currentPageData.gradeMatchOptions.passFail.matchParams) {
-                                if (!isNaN(Number(textValue)))
-                                    currentPageData.gradeMatchOptions .passFail.matchParams.cutOff = Number(textValue)
+                                currentPageData.gradeMatchOptions .passFail.matchParams.cutOff = Number(textValue)
                             }
                         }
                     }
@@ -637,8 +671,7 @@ SettingsPage{
 
                                 onTextValueChanged: {
                                     if (gradeMatchPage.currentPageData && gradeMatchPage.currentPageData.gradeMatchOptions && gradeMatchPage.currentPageData.gradeMatchOptions.gradeMatch && gradeMatchPage.currentPageData.gradeMatchOptions.gradeMatch.matchParams) {
-                                        if (!isNaN(Number(textValue)))
-                                            currentPageData.gradeMatchOptions .gradeMatch.matchParams.cutOff = Number(textValue)
+                                        currentPageData.gradeMatchOptions .gradeMatch.matchParams.cutOff = Number(textValue)
                                     }
                                 }
                             }
@@ -1741,8 +1774,8 @@ SettingsPage{
         if (!data || !data.gradeMatchOptions)
             return
 
-        let edited = JSON.parse(JSON.stringify(data))
-        let options = edited.gradeMatchOptions
+        currentPageData = JSON.parse(JSON.stringify(data))
+        let options = currentPageData.gradeMatchOptions
 
         if (!options.gradeMatch)
             options.gradeMatch = {}
@@ -1768,8 +1801,6 @@ SettingsPage{
         selectedGradeLibraries = options.gradeLibrary.slice()
         selectedTrampLibrary = String(options.trampLibrary)
 
-        // Assigned last, so the controls never see the incomplete copy.
-        currentPageData = edited
     }
 
 

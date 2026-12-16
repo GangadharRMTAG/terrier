@@ -16,18 +16,10 @@ SettingsPage {
     title: qsTr("Multiple Tests")
 
     pageData: AppInterface.settings.multipleTestSettings
-    /** @brief Received multiple test settings; empty until they arrive. */
-    readonly property var originalTests: (_pageDataOriginal && _pageDataOriginal.multipleTests) || {}
-    /** @brief Received repeat test settings. */
-    readonly property var originalRepeatTests: originalTests.repeatTests || {}
-    /** @brief Received averaging settings. */
-    readonly property var originalAveraging: originalTests.averaging || {}
-    /** @brief Received batch settings. */
-    readonly property var originalBatch: originalTests.batch || {}
     /** @brief Index of the selected multiple test type in sectionsList. */
     property int selectedTestIndex: -1
     /** @brief Last valid repeat count, restored when invalid input is entered. */
-    property string previousValidRepeatCount: String(multipleTestPage.originalRepeatTests.count ?? "")
+    property string previousValidRepeatCount: multipleTestPage._pageDataOriginal.multipleTests.repeatTests.count
     /** @brief Selected multiple test type ("repeatTests", "averaging", "batch" or "none"). */
     readonly property string selectedType: selectedTestIndex >= 0 ? sectionsList.get(selectedTestIndex).type : "none"
 
@@ -224,7 +216,7 @@ SettingsPage {
                         }
                         Field {
                             id: repeatCount
-                            text: String(multipleTestPage.originalRepeatTests.count ?? "")
+                            text:  multipleTestPage._pageDataOriginal.multipleTests.repeatTests.count
                             validator: IntValidator { bottom: 2; top: 99999 }
                             color: acceptableInput ? Styles.color.pureBlack : Styles.color.errorColor
                         }
@@ -234,14 +226,14 @@ SettingsPage {
                     CustomCheckBox {
                         id: chkPrompt
                         width: parent.width - Styles.theme.scaleWidth(40)
-                        checked: verify(multipleTestPage.originalRepeatTests.promptMessage,false)
+                        checked: verify(multipleTestPage._pageDataOriginal.multipleTests.repeatTests.promptMessage,false)
                         text: qsTr("Prompt after each test")
                     }
 
                     CustomCheckBox {
                         id: chkEnableAverage
                         width: parent.width - Styles.theme.scaleWidth(40)
-                        checked: (Number(repeatCount.text) >= 2) ? verify(multipleTestPage.originalRepeatTests.enableAverage,false) : false
+                        checked: (Number(repeatCount.text) >= 2) ? verify(multipleTestPage._pageDataOriginal.multipleTests.repeatTests.enableAverage,false) : false
                         text: qsTr("Enable average")
                         enabled: Number(repeatCount.text) >= 2
                     }
@@ -269,7 +261,7 @@ SettingsPage {
                         width: parent.width - Styles.theme.scaleWidth(40)
                         ButtonGroup.group: avggroup
                         text: qsTr("Manual Stop")
-                        checked: verify(multipleTestPage.originalAveraging.mode === "manualStop", false)
+                        checked: verify(multipleTestPage._pageDataOriginal.multipleTests.averaging.mode === "manualStop", false)
                     }
 
                     Row {
@@ -279,13 +271,13 @@ SettingsPage {
                             anchors.verticalCenter: parent.verticalCenter
                             ButtonGroup.group: avggroup
                             text: qsTr("Auto Stop")
-                            checked: verify(multipleTestPage.originalAveraging.mode === "autoStop",false)
+                            checked: verify(multipleTestPage._pageDataOriginal.multipleTests.averaging.mode === "autoStop",false)
                         }
                         Field {
                             id: autoCount
                             anchors.verticalCenter: parent.verticalCenter
                             enabled: stopButton.checked
-                            text: String(multipleTestPage.originalAveraging.autoStopCount ?? "")
+                            text: multipleTestPage._pageDataOriginal.multipleTests.averaging.autoStopCount
                             validator: IntValidator { bottom: 2; top: 99999 }
                             onTextChanged: {
                                 if (alertCount.text !== text){
@@ -303,14 +295,14 @@ SettingsPage {
                             anchors.verticalCenter: parent.verticalCenter
                             ButtonGroup.group: avggroup
                             text: qsTr("Auto Alert")
-                            checked: verify( multipleTestPage.originalAveraging.mode === "autoAlert",false)
+                            checked: verify( multipleTestPage._pageDataOriginal.multipleTests.averaging.mode === "autoAlert",false)
                         }
 
                         Field {
                             id: alertCount
                             anchors.verticalCenter: parent.verticalCenter
                             enabled: alertButton.checked
-                            text: String(multipleTestPage.originalAveraging.autoStopCount ?? "")
+                            text: multipleTestPage._pageDataOriginal.multipleTests.averaging.autoStopCount
                             validator: IntValidator { bottom: 2; top: 99999 }
                             onTextChanged: {
                                 if (autoCount.text !== text){
@@ -340,7 +332,7 @@ SettingsPage {
                         readOnly: true
                         font.pixelSize: Styles.fontSize.item
                         color: Styles.color.pureBlack
-                        text: multipleTestPage.originalBatch.selectedTemplate || ""
+                        text: multipleTestPage._pageDataOriginal.multipleTests.batch.selectedTemplate
                         background: Rectangle {
                             color: Styles.color.textLight
                             border.color: parent.activeFocus
@@ -525,12 +517,9 @@ SettingsPage {
     }
 
 
-    onDataLoaded: {
-        selectedTestIndex = getMultiTestTypeIndex(originalTests.type)
-        typeCombo.currentIndex = selectedTestIndex
-    }
-
     Component.onCompleted: {
+        selectedTestIndex = getMultiTestTypeIndex(multipleTestPage._pageDataOriginal.multipleTests.type)
+        typeCombo.currentIndex = selectedTestIndex
         AppInterface.analysis.refreshMultipleTestSettings()
         AppInterface.analysis.getBatchModeTemplateList()
     }

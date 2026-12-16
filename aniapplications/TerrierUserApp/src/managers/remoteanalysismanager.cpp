@@ -73,13 +73,10 @@ void RemoteAnalysisManager::addOlderRecords()
     if (!m_xrfclient || m_loadedTestIds.isEmpty())
         return;
 
-    const int oldest = *std::min_element(m_loadedTestIds.constBegin(), m_loadedTestIds.constEnd());
-    if (oldest <= 1)
-        return;
-
     m_loadingOlder = true;
     m_loadingNewer = false;
 
+    int oldest = *std::min_element(m_loadedTestIds.constBegin(), m_loadedTestIds.constEnd());
     for (int id = oldest - 1; id >= qMax(1, oldest - m_triggerThreshold); --id)
         enqueueFetch(QString::number(id));
     pumpFetchQueue();
@@ -93,13 +90,13 @@ void RemoteAnalysisManager::addNewerRecords()
     if (!m_xrfclient || m_loadedTestIds.isEmpty())
         return;
 
+    m_loadingOlder = false;
+    m_loadingNewer = true;
+
     const int newest = *std::max_element(m_loadedTestIds.constBegin(),m_loadedTestIds.constEnd());
 
     if (newest >= m_largestTestId)
         return;
-
-    m_loadingOlder = false;
-    m_loadingNewer = true;
 
     const int lastId = qMin(newest + m_triggerThreshold, m_largestTestId);
 
@@ -496,7 +493,6 @@ void RemoteAnalysisManager::trimFront(int count)
     if (m_results.size() <= m_pageSize)
         return;
 
-    m_newestTrimmedId = qMax(m_newestTrimmedId, m_results.constFirst()->testId());
     emit rowsAboutToBeRemoved(0, count - 1);
 
     for (int i = 0; i < count && !m_results.isEmpty(); ++i) {
@@ -530,69 +526,6 @@ void RemoteAnalysisManager::trimBack(int count)
     emit rowsRemoved(first, last);
 }
 
-/**
- * @brief Ends a paging batch: trims the list back to one page and clears the paging flags.
- * @details Paging to older results drops the newest ones. Otherwise the oldest are
- * dropped, which also keeps the list bounded when the middleware sends results itself.
- */
-void RemoteAnalysisManager::finishPagingBatch()
-{
-    const int excess = m_results.size() - m_pageSize;
-    if (excess > 0) {
-        if (m_loadingOlder)
-            trimFront(excess);
-        else
-            trimBack(excess);
-    }
-    m_loadingOlder = false;
-    m_loadingNewer = false;
-}
-
-/**
- * @brief Handles a test result (command 101), requested or sent by the middleware itself.
- */
-void RemoteAnalysisManager::applyTestResult(const QJsonObject &params)
-{
-    if (!m_acceptResults) {
-        qCInfo(lcAnalysis) << "Ignoring a test result that arrived after logout";
-        return;
-    }
-
-    const QJsonObject testResult = params.value(QStringLiteral("testResult")).toObject();
-    if (testResult.isEmpty()) {
-        m_fetchInFlight = false;
-        m_fetchTimeoutTimer.stop();
-        qCWarning(lcAnalysis).noquote() << "Response for test" << m_fetchInFlightId << "has no testResult; skipping it";
-        if (m_results.isEmpty())
-            setLastError(QStringLiteral("Test result message is missing params.testResult"));
-        pumpFetchQueue();
-        return;
-    }
-
-    Model *model = createModelFromTestResult(testResult);
-    const int testId = model->testId();
-
-    // A result sent by the middleware itself must not end the wait for a requested one.
-    if (testId <= 0 || QString::number(testId) == m_fetchInFlightId) {
-        m_fetchInFlight = false;
-        m_fetchTimeoutTimer.stop();
-    }
-
-    const bool isNewTest = testId > m_largestTestId;
-    if (isNewTest)
-        m_largestTestId = testId;
-
-    // While the user has paged away from the newest results, adding a new one would leave a
-    // gap that is never filled; addNewerRecords() loads it when the user pages back.
-    if (isNewTest && !m_results.isEmpty() && m_results.constFirst()->testId() < m_newestTrimmedId)
-        delete model;
-    else
-        keepResultInModel(model);
-
-    setLastError(QString());
-    pumpFetchQueue();
-}
-
 
 /**
  * @brief Dispatches one middleware message by command id / content.
@@ -607,15 +540,36 @@ void RemoteAnalysisManager::applyMiddlewarePayload(const QJsonObject &payload)
         params = payload;
 
     if (commandId == MiddlewareCommand::GetTestResult || params.contains(QStringLiteral("testResult"))) {
-        applyTestResult(params);
+        m_fetchInFlight = false;
+        m_fetchTimeoutTimer.stop();
+        const QJsonObject testResult = params.value(QStringLiteral("testResult")).toObject();
+        if (testResult.isEmpty()) {
+            qCWarning(lcAnalysis).noquote() << "Response for test" << m_fetchInFlightId << "has no testResult; skipping it";
+            if (m_results.isEmpty())
+                setLastError(QStringLiteral("Test result message is missing params.testResult"));
+            pumpFetchQueue();
+            return;
+        }
+
+        Model *model = createModelFromTestResult(testResult);
+        keepResultInModel(model);
+        setLastError(QString());
+        if (m_fetchQueue.isEmpty() && m_results.size() > m_pageSize) {
+            if (m_loadingOlder){
+                trimFront(m_triggerThreshold);
+                m_loadingOlder = false;
+            }
+            if(m_loadingNewer){
+                trimBack(m_triggerThreshold);
+                m_loadingNewer =  false;
+            }
+        }
+
+        pumpFetchQueue();
         return;
     }
 
     if (commandId == MiddlewareCommand::GetLatestTestIds || params.contains(QStringLiteral("tidInfo")) || params.contains(QStringLiteral("testIds"))) {
-        if (!m_acceptResults) {
-            qCInfo(lcAnalysis) << "Ignoring a test list that arrived after logout";
-            return;
-        }
 
         const QList<int> ids = extractTestIds(params);
         if (ids.isEmpty())
@@ -670,7 +624,6 @@ void RemoteAnalysisManager::applyMiddlewarePayload(const QJsonObject &payload)
         }
 
         qCInfo(lcAnalysis).noquote() << "Login successful; user type" << params.value(QStringLiteral("userType")).toString();
-        m_acceptResults = true;
         emit loginSuccessful();
 
         // The 301 login response carries the authenticated user type in "params".
@@ -684,8 +637,6 @@ void RemoteAnalysisManager::applyMiddlewarePayload(const QJsonObject &payload)
             emit isLoggedInChanged();
         }
 
-        // Selects the first method once the list arrives, so only ask after the PIN was accepted.
-        m_xrfclient->getMethodList();
         m_xrfclient->getLatestTestIds(m_pageSize);
     }
 
@@ -932,7 +883,6 @@ void RemoteAnalysisManager::pumpFetchQueue()
         return;
 
     if (m_fetchQueue.isEmpty()) {
-        finishPagingBatch();
         finishInitialLoadIfIdle();
         return;
     }
@@ -1411,9 +1361,6 @@ void RemoteAnalysisManager::logout()
 {
     qCInfo(lcAnalysis) << "Logout: clearing session data";
 
-    // Answers to requests still under way belong to the ended session.
-    m_acceptResults = false;
-
     emit dataAboutToReset();
 
     // Result/session data
@@ -1431,7 +1378,6 @@ void RemoteAnalysisManager::logout()
 
     // Pagination
     m_largestTestId = 0;
-    m_newestTrimmedId = 0;
 
     // Table/UI state
     m_lastSortedColumn = -1;

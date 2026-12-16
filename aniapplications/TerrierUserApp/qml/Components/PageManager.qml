@@ -7,7 +7,6 @@
 
 import QtQuick
 import QtQuick.Controls
-import Terrier
 
 FocusScope {
     id: pageManager
@@ -63,8 +62,6 @@ FocusScope {
             return
         }
 
-        saveCurrentPage()
-
         // Update pageData only when new data is provided
         if (data !== undefined)
             pageManager.pageData = data
@@ -88,20 +85,12 @@ FocusScope {
         runAction(actionID, data)
     }
 
-    /** @brief Saves the current page if it is a settings page, so leaving it never loses edits. */
-    function saveCurrentPage() {
-        const page = loader.item as SettingsPage
-        if (page)
-            page.saveChanges()
-    }
-
     /** @brief Returns to the previous page (the root page is never popped). */
     function popAction() {
         if (pageStack.length <= 1)
             return
 
         popActionInvoked()
-        saveCurrentPage()
         let tmpStack = pageStack
         tmpStack.pop()
         pageStack = tmpStack

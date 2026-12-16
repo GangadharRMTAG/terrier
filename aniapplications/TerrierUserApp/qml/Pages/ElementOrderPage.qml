@@ -30,21 +30,16 @@ SettingsPage {
         id: elementModel
     }
 
-    onDataLoaded: {
-        loadElementOrder()
-        // Without a device order the default list is shown and may be edited and saved.
-        markUnchanged()
+    currentPageData: {
+        "customOrder": [],
+        "excludeList": []
     }
 
-    /**
-     * @brief Returns the order and exclude list shown on the page.
-     * @return Element order map with "customOrder" and "excludeList".
-     */
-    function editedData()
-    {
-        return {
-            "customOrder": getCustomOrder(),
-            "excludeList": getExcludeList()
+    Connections {
+        target: AppInterface.settings
+        function onElementOrderChanged()
+        {
+            elementOrderPage.loadElementOrder()
         }
     }
 
@@ -319,9 +314,24 @@ SettingsPage {
     /** @brief Sends the edited element order and exclude list to the middleware. */
     function doSave()
     {
-        let data = editedData()
+        let customOrderList = getCustomOrder()
+        let excludeList = getExcludeList()
+        currentPageData.customOrder = customOrderList
+        currentPageData.excludeList = excludeList
+
+        let data =
+                {
+            "customOrder":getCustomOrder(),
+            "excludeList":getExcludeList()
+        }
         AppInterface.settings.elementOrder=data
         AppInterface.analysis.setElementOrder(data)
 
+    }
+
+
+    Component.onCompleted:
+    {
+        loadElementOrder()
     }
 }

@@ -28,11 +28,6 @@ const QString ControllerHandshake = QStringLiteral("Hi i am a controller");
 constexpr int ReconnectIntervalMs = 3000;
 
 /**
- * @brief How long connecting plus handshake may take before the attempt is abandoned, in milliseconds.
- */
-constexpr int ConnectTimeoutMs = 10000;
-
-/**
  * @brief Delay after a method change before its settings are re-requested, in milliseconds.
  */
 constexpr int MethodSettingsRefreshDelayMs = 1500;
@@ -71,8 +66,6 @@ MiddlewareClient::MiddlewareClient(QObject *parent)
         qCWarning(lcTransport).noquote() << "Socket error on" << m_url << "-" << m_socket.errorString()
                                          << QStringLiteral("(%1)").arg(static_cast<int>(error));
         emit errorOccurred(m_socket.errorString());
-        // A refused or failed attempt does not always emit disconnected().
-        scheduleReconnect();
     });
 #if QT_CONFIG(ssl)
     // wss:// certificate problems: the connection is refused (Qt's default), report why.
@@ -87,10 +80,6 @@ MiddlewareClient::MiddlewareClient(QObject *parent)
     m_reconnectTimer.setInterval(ReconnectIntervalMs);
     m_reconnectTimer.setSingleShot(true);
     connect(&m_reconnectTimer, &QTimer::timeout, this, &MiddlewareClient::reconnect);
-
-    m_connectTimer.setInterval(ConnectTimeoutMs);
-    m_connectTimer.setSingleShot(true);
-    connect(&m_connectTimer, &QTimer::timeout, this, &MiddlewareClient::onConnectTimeout);
 }
 
 /**
@@ -141,32 +130,18 @@ void MiddlewareClient::connectToServer()
     }
 
     qCInfo(lcTransport).noquote() << "Connecting to middleware at" << m_url;
-    m_connectionWanted = true;
-    m_connectTimer.start();
     m_socket.open(QUrl(m_url));
 }
 
 /**
- * @brief Enables or disables retrying before the first successful connection.
- */
-void MiddlewareClient::setRetryInitialConnection(bool enabled)
-{
-    m_retryInitialConnection = enabled;
-}
-
-/**
- * @brief Stops reconnecting, closes or aborts the socket and resets the handshake state.
+ * @brief Stops reconnecting, closes the socket and resets the handshake state.
  */
 void MiddlewareClient::disconnectFromServer()
 {
-    m_connectionWanted = false;
     m_reconnectTimer.stop();
-    m_connectTimer.stop();
 
     if (m_socket.state() == QAbstractSocket::ConnectedState)
         m_socket.close();
-    else if (m_socket.state() != QAbstractSocket::UnconnectedState)
-        m_socket.abort();  // A pending attempt would otherwise block the next connectToServer().
 
     m_connected = false;
     m_handshakeDone = false;
@@ -187,7 +162,7 @@ void MiddlewareClient::onConnected()
 }
 
 /**
- * @brief Resets the connection state and schedules a reconnect if one is wanted.
+ * @brief Resets the connection state and schedules a reconnect if previously connected.
  */
 void MiddlewareClient::onDisconnected()
 {
@@ -201,38 +176,12 @@ void MiddlewareClient::onDisconnected()
     emit disconnected();
     emit connectedChanged();
 
-    scheduleReconnect();
-}
-
-/**
- * @brief Starts the reconnect timer unless the connection is unwanted or a retry is pending.
- */
-void MiddlewareClient::scheduleReconnect()
-{
     // Only auto-reconnect if we had a working connection before, so a fresh
     // (possibly wrong) IP during setup doesn't retry forever in the background.
-    // The device itself (fixed address) opts in with setRetryInitialConnection().
-    if (!m_connectionWanted || !(m_hasConnectedOnce || m_retryInitialConnection) || m_reconnectTimer.isActive())
-        return;
-
-    qCInfo(lcTransport) << "Will reconnect in" << ReconnectIntervalMs << "ms";
-    m_reconnectTimer.start();
-}
-
-/**
- * @brief Abandons a connection attempt whose handshake did not complete in time.
- */
-void MiddlewareClient::onConnectTimeout()
-{
-    if (m_handshakeDone || !m_connectionWanted)
-        return;
-
-    qCWarning(lcTransport).noquote().nospace() << "No answer from middleware at " << m_url << " within "
-                                               << ConnectTimeoutMs << " ms; giving up this attempt";
-    if (m_socket.state() != QAbstractSocket::UnconnectedState)
-        m_socket.abort();
-    emit errorOccurred(tr("The device did not answer"));
-    scheduleReconnect();
+    if (m_hasConnectedOnce && !m_reconnectTimer.isActive()) {
+        qCInfo(lcTransport) << "Will reconnect in" << ReconnectIntervalMs << "ms";
+        m_reconnectTimer.start();
+    }
 }
 
 /**
@@ -256,7 +205,6 @@ void MiddlewareClient::onTextMessageReceived(const QString &message)
         if (!m_handshakeDone) {
             m_handshakeDone = true;
             m_hasConnectedOnce = true;
-            m_connectTimer.stop();
             qCInfo(lcTransport) << "Handshake complete; middleware is ready";
             emit handshakeReady();
         }
@@ -374,7 +322,7 @@ void MiddlewareClient::getNotesList()
 }
 
 /**
- * @brief Logs a user in (command 301).
+ * @brief Logs a user in (command 301) and then requests the method list.
  */
 void MiddlewareClient::login(const QString &userID, const QString &password, bool withSound, bool fullLogin)
 {
@@ -384,6 +332,7 @@ void MiddlewareClient::login(const QString &userID, const QString &password, boo
     params.insert(QStringLiteral("withSound"), withSound);
     params.insert(QStringLiteral("fullLogin"), fullLogin);
     sendCommand(MiddlewareCommand::Login, params);
+    getMethodList();
 }
 
 /**
