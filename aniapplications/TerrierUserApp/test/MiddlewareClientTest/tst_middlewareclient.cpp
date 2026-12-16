@@ -11,6 +11,7 @@
 #include <QJsonArray>
 #include <QLoggingCategory>
 #include <QRegularExpression>
+#include <QTcpServer>
 #include <QTest>
 
 #include "test/common/fakemiddleware.h"
@@ -52,6 +53,9 @@ private slots:
     void commandsDroppedBeforeHandshake();
     void debugLoggingOffByDefault();
     void passwordRedactedInLog();
+    void pendingAttemptIsReplaced();
+    void initialConnectionRetriedWhenEnabled();
+    void disconnectStopsRetrying();
 };
 
 /**
@@ -149,7 +153,7 @@ void MiddlewareClientTest::requestIdsIncrease()
 }
 
 /**
- * @brief Login (301) carries user, password, sound and login type, then asks for methods (701).
+ * @brief Login (301) carries user, password, sound and login type, and sends nothing else.
  */
 void MiddlewareClientTest::loginSendsAllParameters()
 {
@@ -159,7 +163,9 @@ void MiddlewareClientTest::loginSendsAllParameters()
 
     client.login(QStringLiteral("operator"), QStringLiteral("1234"), false, false);
 
-    QVERIFY(server.waitForCommands(2));
+    QVERIFY(server.waitForCommands(1));
+    QTest::qWait(200);
+    QCOMPARE(server.commands().size(), 1);
     const QJsonObject login = server.commands().at(0);
     QCOMPARE(login.value("commandId").toInt(), 301);
     const QJsonObject params = login.value("params").toObject();
@@ -167,7 +173,6 @@ void MiddlewareClientTest::loginSendsAllParameters()
     QCOMPARE(params.value("password").toString(), QStringLiteral("1234"));
     QCOMPARE(params.value("withSound").toBool(true), false);
     QCOMPARE(params.value("fullLogin").toBool(true), false);
-    QCOMPARE(server.commands().at(1).value("commandId").toInt(), 701);
 }
 
 /**
@@ -225,6 +230,63 @@ void MiddlewareClientTest::passwordRedactedInLog()
 
     const QJsonObject params = server.commands().constFirst().value("params").toObject();
     QCOMPARE(params.value("password").toString(), QStringLiteral("secret-pin"));
+}
+
+/**
+ * @brief Connecting to another address works while an earlier attempt is still unanswered.
+ */
+void MiddlewareClientTest::pendingAttemptIsReplaced()
+{
+    QTcpServer silent;  // Accepts the connection but never answers the WebSocket request.
+    QVERIFY(silent.listen(QHostAddress::LocalHost));
+    MiddlewareClient client;
+    client.setServerUrl(QStringLiteral("ws://127.0.0.1:%1").arg(silent.serverPort()));
+    client.connectToServer();
+    QTest::qWait(200);
+
+    client.disconnectFromServer();
+    FakeMiddleware server;
+    QVERIFY(server.connectClient(client));
+}
+
+/**
+ * @brief With retrying on, the client connects to a server that starts after the first attempt.
+ */
+void MiddlewareClientTest::initialConnectionRetriedWhenEnabled()
+{
+    quint16 port = 0;
+    {
+        QTcpServer probe;
+        QVERIFY(probe.listen(QHostAddress::LocalHost));
+        port = probe.serverPort();
+    }
+    MiddlewareClient client;
+    QSignalSpy failed(&client, &MiddlewareClient::errorOccurred);
+    QSignalSpy connected(&client, &MiddlewareClient::connected);
+    QLoggingCategory::setFilterRules(QStringLiteral("terrier.transport.warning=false"));
+    client.setRetryInitialConnection(true);
+    client.setServerUrl(QStringLiteral("ws://127.0.0.1:%1").arg(port));
+    client.connectToServer();
+    QTRY_VERIFY_WITH_TIMEOUT(failed.count() > 0, 15000);
+
+    QWebSocketServer late(QStringLiteral("late"), QWebSocketServer::NonSecureMode);
+    QVERIFY(late.listen(QHostAddress::LocalHost, port));
+    QTRY_COMPARE_WITH_TIMEOUT(connected.count(), 1, 15000);
+}
+
+/**
+ * @brief disconnectFromServer() does not reconnect by itself.
+ */
+void MiddlewareClientTest::disconnectStopsRetrying()
+{
+    FakeMiddleware server;
+    MiddlewareClient client;
+    QVERIFY(server.connectClient(client));
+    QSignalSpy connected(&client, &MiddlewareClient::connected);
+    client.disconnectFromServer();
+    QTest::qWait(4000);
+    QCOMPARE(connected.count(), 0);
+    QVERIFY(!client.isConnected());
 }
 
 QTEST_GUILESS_MAIN(MiddlewareClientTest)

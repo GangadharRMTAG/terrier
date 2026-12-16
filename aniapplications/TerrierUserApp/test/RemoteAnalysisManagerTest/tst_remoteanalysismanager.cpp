@@ -83,6 +83,11 @@ private slots:
     void permissionsAndElementOrder();
     void permissionsWithoutSubGroups();
     void logoutClearsSession();
+    void resultsAfterLogoutIgnored();
+    void methodsRequestedOnlyAfterLogin();
+    void pushedResultsStayBounded();
+    void newestKeptAfterPagingToTheEnd();
+    void pushedResultWhilePagedAwayIsLoadedLater();
 };
 
 /**
@@ -328,6 +333,112 @@ void RemoteAnalysisManagerTest::logoutClearsSession()
     QVERIFY(!manager.isLoggedIn());
     QVERIFY(manager.userType().isEmpty());
     QVERIFY(manager.actionsData().isEmpty());
+}
+
+/**
+ * @brief Answers that arrive after logout are dropped; the next login accepts results again.
+ */
+void RemoteAnalysisManagerTest::resultsAfterLogoutIgnored()
+{
+    MiddlewareClient client;
+    RemoteAnalysisManager manager(&client);
+    emit client.jsonReceived(loginResponse(0, QStringLiteral("Admin")));
+    emit client.jsonReceived(latestTestIds({ 3 }));
+    manager.logout();
+    QSignalSpy ready(&manager, &RemoteAnalysisManager::initialDataReady);
+
+    emit client.jsonReceived(latestTestIds({ 3 }));
+    emit client.jsonReceived(testResult(3));
+    QVERIFY(manager.results().isEmpty());
+    QCOMPARE(ready.count(), 0);
+
+    emit client.jsonReceived(loginResponse(0, QStringLiteral("Admin")));
+    emit client.jsonReceived(latestTestIds({ 3 }));
+    emit client.jsonReceived(testResult(3));
+    QCOMPARE(manager.results().size(), 1);
+}
+
+/**
+ * @brief The method list, which selects the first method, is only requested once the PIN was accepted.
+ */
+void RemoteAnalysisManagerTest::methodsRequestedOnlyAfterLogin()
+{
+    FakeMiddleware server;
+    MiddlewareClient client;
+    RemoteAnalysisManager manager(&client);
+    QVERIFY(server.connectClient(client));
+    const auto requested = [&server]() {
+        for (const QJsonObject &command : server.commands())
+            if (command.value("commandId").toInt() == 701)
+                return true;
+        return false;
+    };
+
+    emit client.jsonReceived(loginResponse(5));
+    QTest::qWait(200);
+    QVERIFY(!requested());
+
+    emit client.jsonReceived(loginResponse(0, QStringLiteral("Admin")));
+    QTRY_VERIFY(requested());
+}
+
+/**
+ * @brief Results sent by the middleware itself replace the oldest ones instead of piling up.
+ */
+void RemoteAnalysisManagerTest::pushedResultsStayBounded()
+{
+    MiddlewareClient client;
+    RemoteAnalysisManager manager(&client);
+    for (int id = 1; id <= 200; ++id)
+        emit client.jsonReceived(testResult(id));
+
+    QCOMPARE(manager.results().size(), 25);
+    QCOMPARE(manager.results().constFirst()->testId(), 200);
+    QCOMPARE(manager.results().constLast()->testId(), 176);
+}
+
+/**
+ * @brief Asking for older results when there are none must not drop the next new result.
+ */
+void RemoteAnalysisManagerTest::newestKeptAfterPagingToTheEnd()
+{
+    MiddlewareClient client;
+    RemoteAnalysisManager manager(&client);
+    for (int id = 1; id <= 25; ++id)
+        emit client.jsonReceived(testResult(id));
+
+    manager.addOlderRecords();
+    emit client.jsonReceived(testResult(26));
+
+    QCOMPARE(manager.results().size(), 25);
+    QCOMPARE(manager.results().constFirst()->testId(), 26);
+}
+
+/**
+ * @brief A new result leaves no gap when the newest results were paged out; paging back loads it.
+ */
+void RemoteAnalysisManagerTest::pushedResultWhilePagedAwayIsLoadedLater()
+{
+    MiddlewareClient client;
+    RemoteAnalysisManager manager(&client);
+    for (int id = 11; id <= 35; ++id)
+        emit client.jsonReceived(testResult(id));
+
+    manager.addOlderRecords();
+    for (int id = 10; id >= 6; --id)
+        emit client.jsonReceived(testResult(id));
+    QCOMPARE(manager.results().constFirst()->testId(), 30);
+
+    emit client.jsonReceived(testResult(36));
+    QCOMPARE(manager.results().constFirst()->testId(), 30);
+
+    manager.addNewerRecords();
+    for (int id = 31; id <= 35; ++id)
+        emit client.jsonReceived(testResult(id));
+    manager.addNewerRecords();
+    emit client.jsonReceived(testResult(36));
+    QCOMPARE(manager.results().size(), 25);
+    QCOMPARE(manager.results().constFirst()->testId(), 36);
 }
 
 QTEST_GUILESS_MAIN(RemoteAnalysisManagerTest)

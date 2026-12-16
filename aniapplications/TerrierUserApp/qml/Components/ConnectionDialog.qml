@@ -18,6 +18,9 @@ Rectangle {
     /** @brief IP address pre-filled in the address field. */
     property string defaultIp: qsTr("127.0.0.1")
 
+    /** @brief Address being connected to, or empty; avoids restarting the same attempt. */
+    property string pendingIp: ""
+
     // Dimmed backdrop over the whole app
     anchors.fill: parent
     z: 100
@@ -135,6 +138,10 @@ Rectangle {
             feedbackText.text = qsTr("Enter the device IP address")
             return
         }
+        // Pressing Connect also ends editing of the address field, which calls this twice.
+        if (ip === connectionDialog.pendingIp)
+            return
+        connectionDialog.pendingIp = ip
         feedbackText.text = qsTr("Connecting...")
         feedbackText.color = Styles.color.warningOrange
         AppInterface.connectToMiddleware(ip)
@@ -144,10 +151,12 @@ Rectangle {
         target: AppInterface
 
         function onMiddlewareConnected() {
+            connectionDialog.pendingIp = ""
             connectionDialog.visible = false
         }
 
         function onConnectionErrorOccurred(error) {
+            connectionDialog.pendingIp = ""
             feedbackText.color = Styles.color.errorColor
             feedbackText.text = error
         }

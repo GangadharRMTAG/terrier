@@ -57,9 +57,16 @@ public:
      */
     void connectToServer();
     /**
-     * @brief Stops reconnecting, closes the socket and resets the handshake state.
+     * @brief Stops reconnecting, closes (or aborts a pending) socket and resets the handshake state.
      */
     void disconnectFromServer();
+    /**
+     * @brief Chooses whether failed attempts are retried before the first successful connection.
+     * @details Off by default, so a mistyped address is not retried forever. The device
+     * itself turns it on because its address is fixed and the middleware may start later.
+     * @param enabled @c true to keep retrying.
+     */
+    void setRetryInitialConnection(bool enabled);
 
     /**
      * @brief Sends a pre-built command object.
@@ -96,7 +103,7 @@ public:
      */
     void getNotesList();
     /**
-     * @brief Logs a user in (command 301) and then requests the method list.
+     * @brief Logs a user in (command 301).
      * @param userID User name.
      * @param password PIN / password.
      * @param withSound Whether the device plays the login sound.
@@ -323,8 +330,16 @@ private slots:
      * @brief Reconnect timer handler; calls connectToServer().
      */
     void reconnect();
+    /**
+     * @brief Connect timer handler; abandons an attempt without a completed handshake.
+     */
+    void onConnectTimeout();
 
 private:
+    /**
+     * @brief Starts the reconnect timer if a connection is wanted and retrying is allowed.
+     */
+    void scheduleReconnect();
     /**
      * @brief Parses @p data and emits jsonReceived() / snapshotReceived(), or errorOccurred().
      * @param data UTF-8 JSON bytes.
@@ -342,10 +357,13 @@ private:
 
     bool m_connected = false;  ///< Socket connected flag.
     bool m_handshakeDone = false;  ///< Handshake completed on the current connection.
+    bool m_connectionWanted = false;  ///< connectToServer() was called and not undone by disconnectFromServer().
+    bool m_retryInitialConnection = false;  ///< Retry even before the first successful handshake.
     bool m_hasConnectedOnce = false;  ///< Enables auto-reconnect after the first successful handshake.
 
     QString m_url = QStringLiteral("ws://127.0.0.1:7860");  ///< Middleware WebSocket URL.
 
+    QTimer m_connectTimer;  ///< Single-shot limit for connecting plus handshake.
     QTimer m_reconnectTimer;  ///< Single-shot 3 s reconnect timer.
     int m_requestId = 1;  ///< Next command request id.
     int m_methodFetchGeneration = 0;  ///< Cancels stale post-method-change settings refreshes.
