@@ -214,6 +214,10 @@ public:
      * @param count Number of results to remove.
      */
     void trimBack(int count);
+    /**
+     * @brief Ends a paging batch: trims the list back to one page and clears the paging flags.
+     */
+    void finishPagingBatch();
 
     /**
      * @brief Sends a beam configuration to the middleware (ignored if empty).
@@ -317,6 +321,7 @@ public:
 
     /**
      * @brief Clears the session: results, paging state, sorting, user type and permissions.
+     * @details Results that arrive afterwards are ignored until the next successful login.
      */
     Q_INVOKABLE void logout();
 
@@ -620,6 +625,11 @@ private:
      */
     void applyMiddlewarePayload(const QJsonObject &payload);
     /**
+     * @brief Handles a test result (command 101), requested or sent by the middleware itself.
+     * @param params Message parameters holding "testResult".
+     */
+    void applyTestResult(const QJsonObject &params);
+    /**
      * @brief Inserts a result in descending test-id order, or deletes it if already loaded.
      * @param model Result to take ownership of.
      */
@@ -735,6 +745,8 @@ private:
     int m_pageSize = 25;  ///< Results kept before trimming.
     bool m_loadingOlder = false;  ///< Current fetch batch pages older results.
     bool m_loadingNewer = false;  ///< Current fetch batch pages newer results.
+    int m_newestTrimmedId = 0;  ///< Newest test id dropped while paging to older results.
+    bool m_acceptResults = true;  ///< Cleared by logout() until the next successful login.
     int m_largestTestId = 0;  ///< Newest test id reported by the middleware.
     bool m_middlewareConnected = false;  ///< Middleware connection state.
     QString m_userType;  ///< Logged-in user type.
