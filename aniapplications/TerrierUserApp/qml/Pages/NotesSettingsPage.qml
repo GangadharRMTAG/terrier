@@ -45,23 +45,85 @@ SettingsPage {
 
     pageData: AppInterface.settings.notesSettings
 
-    currentPageData: {
-        "testInfo": {
-            "settings": {
-                "Allow Post-test Edit": chkPostTest.checked ? true : false,
-                "testInfoType": radioPreTestForceNotes.checked ? "Pre-Test Force Notes Entry"
-                                                               : radioPostTestForceNotes.checked ? "Post-Test Force Notes Entry"
-                                                                                                 : radioOptional.checked ? "Optional Notes" : "None",
-                "Force Notes Entry": {
-                    "Post-test": radioPostTestForceNotes.checked,
-                    "Pre-test": radioPreTestForceNotes.checked,
-                    "enabled": (radioPreTestForceNotes.checked || radioPostTestForceNotes.checked)
-                },
-                "template": (templateDropDown.currentText === qsTr("Create an optional template"))
-                            ? "Optional-Optional"
-                            : templateDropDown.currentText + "-" + templateDropDown.currentText
-            }
+    /** @brief Name of the entry that creates a template instead of selecting one. */
+    readonly property string optionalEntry: qsTr("Create an optional template")
+    /** @c true once the user picked a template in the drop-down. */
+    property bool templatePicked: false
+    /** @brief Field names and values as JSON right after loading the template. */
+    property string loadedFields: ""
+
+    /**
+     * @brief Returns the template reference as received ("Name" or "Name-Name").
+     * @return Stored reference, or "" if none was received.
+     */
+    function storedTemplate() {
+        let settings = _pageDataOriginal.settings
+        return (settings && settings.template) || ""
+    }
+
+    /**
+     * @brief Checks whether a stored template reference means the given template.
+     * @param name Template name from the list.
+     * @return @c true if it matches.
+     */
+    function isStoredTemplate(name) {
+        let stored = storedTemplate()
+        return stored !== "" && (stored === name || stored === name + "-" + name || stored.split("-")[0] === name)
+    }
+
+    /** @brief Returns the choices made on the page, which are compared for changes. */
+    function editedData() {
+        return {
+            "postTestEdit": chkPostTest.checked,
+            "type": selectedTestIndex,
+            "template": templatePicked && !isStoredTemplate(selectedTemplate) ? selectedTemplate : ""
         }
+    }
+
+    /**
+     * @brief Checks whether the fields of the shown template were edited.
+     * @return @c true if a field differs from the loaded template.
+     */
+    function fieldsEdited() {
+        return selectedTestIndex !== 3 && loadedFields !== "" && JSON.stringify([testKeys, testValues]) !== loadedFields
+    }
+
+    /** @brief Checks for changed choices or edited template fields. */
+    function dirty() {
+        return _savedState !== "" && (JSON.stringify(editedData()) !== _savedState || fieldsEdited())
+    }
+
+    /** @brief Fills the page from the received notes settings. */
+    onDataLoaded: {
+        let type = _pageDataOriginal.settings ? _pageDataOriginal.settings.testInfoType : ""
+        templatePicked = false
+        selectedTestIndex = type === "Pre-Test Force Notes Entry" ? 0
+                          : type === "Post-Test Force Notes Entry" ? 1
+                          : type === "Optional Notes" ? 2 : 3
+        loadTemplateList()
+    }
+
+    /** @brief Fills the template drop-down and selects the user's choice or the stored template. */
+    function loadTemplateList() {
+        let names = (AppInterface.settings.notesTemplateList || []).slice()
+        if (selectedTestIndex === 2)
+            names.push(optionalEntry)
+        templateListInfo = names
+
+        let index = templatePicked ? names.indexOf(selectedTemplate) : -1
+        for (let i = 0; i < names.length && index < 0; i++) {
+            if (isStoredTemplate(names[i]))
+                index = i
+        }
+        selectedTemplateIndex = index
+        templateDropDown.currentIndex = index
+
+        let name = index >= 0 ? names[index] : ""
+        // Reloading the same template would discard what the user typed.
+        if (name === selectedTemplate && fieldsEdited())
+            return
+        selectedTemplate = name
+        loadTestInfoTemplate(name)
     }
 
     ListModel {
@@ -70,56 +132,20 @@ SettingsPage {
 
     Connections {
         target: AppInterface.settings
-        /**
-         * @brief Handles notes template list changed.
-         */
-        function onNotesTemplateListChanged() {
-            testInfoField.templateListInfo = []
-            let list = AppInterface.settings.notesTemplateList
-            let stored = ""
-            if (AppInterface.settings.notesSettings
-                    && AppInterface.settings.notesSettings.settings)
-                stored = AppInterface.settings.notesSettings.settings.template || ""
-            for (let template in list) {
-                templateListInfo.push(list[template])
-                if (stored === list[template]
-                        || stored.split("-")[0] === list[template])
-                    selectedTemplateIndex = template
-            }
-            if (selectedTestIndex === 2)
-                templateListInfo.push(qsTr("Create an optional template"))
-            templateDropDown.model = templateListInfo
-            templateDropDown.currentIndex = selectedTemplateIndex
-            selectedTemplate = templateListInfo[selectedTemplateIndex]
-            if (selectedTestIndex === 3)
-                return
-            loadTestInfoTemplate(templateDropDown.currentText)
-        }
+        function onNotesTemplateListChanged() { testInfoField.loadTemplateList() }
+    }
 
-        /**
-         * @brief Handles notes settings changed.
-         */
-        function onNotesSettingsChanged() {
-            if (!AppInterface.settings.notesSettings || !AppInterface.settings.notesSettings.settings)
-                return
-
-            let type = AppInterface.settings.notesSettings.settings.testInfoType
-            if (type === "Pre-Test Force Notes Entry")
-                selectedTestIndex = 0
-            else if (type === "Post-Test Force Notes Entry")
-                selectedTestIndex = 1
-            else if (type === "Optional Notes")
-                selectedTestIndex = 2
-            else
-                selectedTestIndex = 3
+    Connections {
+        target: AppInterface.analysis
+        function onNotesTemplateReceived(templateName, data) {
+            if (templateName === testInfoField.selectedTemplate && !testInfoField.fieldsEdited())
+                testInfoField.loadTestInfoTemplate(templateName)
         }
     }
 
     onSelectedTestIndexChanged: {
-        if (selectedTestIndex === 3 || templateListInfo.length === 0)
-            return
-        selectedTemplate = templateListInfo[selectedTemplateIndex]
-        loadTestInfoTemplate(selectedTemplate)
+        if (_completed)
+            loadTemplateList()
     }
 
     Column {
@@ -198,7 +224,6 @@ SettingsPage {
                     onClicked: {
                         testInfoField.selectedTestIndex = 0
                         AppInterface.analysis.refreshNotesList()
-                        testInfoField.loadTestInfoTemplate(testInfoField.templateListInfo[testInfoField.selectedTemplateIndex])
                     }
                 }
                 CustomRadioButton {
@@ -210,7 +235,6 @@ SettingsPage {
                     onClicked: {
                         testInfoField.selectedTestIndex = 1
                         AppInterface.analysis.refreshNotesList()
-                        testInfoField.loadTestInfoTemplate(testInfoField.templateListInfo[testInfoField.selectedTemplateIndex])
                     }
                 }
                 CustomRadioButton {
@@ -222,7 +246,6 @@ SettingsPage {
                     onClicked: {
                         testInfoField.selectedTestIndex = 2
                         AppInterface.analysis.refreshNotesList()
-                        testInfoField.loadTestInfoTemplate(testInfoField.templateListInfo[testInfoField.selectedTemplateIndex])
                     }
                 }
                 CustomRadioButton {
@@ -263,7 +286,8 @@ SettingsPage {
                     currentIndex: testInfoField.selectedTemplateIndex
                     height: Styles.theme.scaleHeight(44)
                     onActivated: function (index) {
-                        testInfoField.doSave()
+                        testInfoField.saveChanges()
+                        testInfoField.templatePicked = true
                         testInfoField.selectedTemplateIndex = index
                         testInfoField.selectedTemplate = testInfoField.templateListInfo[index]
                         testInfoField.loadTestInfoTemplate(testInfoField.selectedTemplate)
@@ -339,7 +363,6 @@ SettingsPage {
                                                     }
                                                 }
                                                 item.currentIndex = selI
-                                                testValueLoader.dataChanged(fieldRow.model.defaultFixedListValue)
                                             } else if (fieldRow.model.dataType === "autoInc") {
                                                 item.text = String(testData.get(fieldRow.index).prefix)
                                                         + String(testData.get(fieldRow.index).start)
@@ -402,7 +425,7 @@ SettingsPage {
                                             radius: Styles.theme.scaleHeight(2)
                                         }
                                         onTextChanged: {
-                                            if (txtKey.text.length > 0)
+                                            if (optionalFieldRow.visible && txtKey.text.length > 0)
                                                 testInfoField.testKeys[optionalFieldRow.index] = txtKey.text
                                         }
                                     }
@@ -422,7 +445,7 @@ SettingsPage {
                                             radius: Styles.theme.scaleHeight(2)
                                         }
                                         onTextChanged: {
-                                            if (txtValue.text.length > 0)
+                                            if (optionalFieldRow.visible && txtValue.text.length > 0)
                                                 testInfoField.testValues[optionalFieldRow.index] = txtValue.text
                                         }
                                     }
@@ -573,7 +596,7 @@ SettingsPage {
                     }
                 }
                 testData.append(obj)
-                if (radioPostTestForceNotes.checked || radioPreTestForceNotes.checked || radioOptional.checked) {
+                if (selectedTestIndex !== 3) {
                     testKeys[index] = testInfoData[element].label
                     testValues[index] = obj.values
                     if (testInfoData[element].dataType === "fixedList")
@@ -593,6 +616,7 @@ SettingsPage {
             }
             optionalTemplateCount = 6
         }
+        loadedFields = JSON.stringify([testKeys, testValues])
     }
 
     /**
@@ -607,10 +631,10 @@ SettingsPage {
 
     /** @brief Stores the edited notes settings and template and sends them to the middleware. */
     function doSave() {
-        if (!(radioNone.checked)) {
+        let creating = selectedTemplate === optionalEntry
+        let templateName = creating ? "Optional" : selectedTemplate
+        if (selectedTestIndex !== 3 && (creating || fieldsEdited())) {
             let templateObj = []
-            if (selectedTemplate === qsTr("Create an optional template"))
-                selectedTemplate = "Optional"
             for (let i = 0; i < testKeys.length; i++) {
                 let obj = undefined
                 let autoClear = false
@@ -652,25 +676,29 @@ SettingsPage {
                 templateObj.push(obj)
             }
             if (templateObj.length > 0) {
-                let optionalObj = { "optionalTemplate": templateObj, "templateName": selectedTemplate }
+                let optionalObj = { "optionalTemplate": templateObj, "templateName": templateName }
                 AppInterface.analysis.updateTestInfoTemplate(optionalObj)
             }
-            currentPageData.testInfo.settings.template = selectedTemplate
         }
-        AppInterface.settings.notesSettings = currentPageData.testInfo
-        AppInterface.analysis.setNotesSettings(currentPageData)
+
+        let settings = {
+            "Allow Post-test Edit": chkPostTest.checked,
+            "testInfoType": ["Pre-Test Force Notes Entry", "Post-Test Force Notes Entry", "Optional Notes", "None"][selectedTestIndex],
+            "Force Notes Entry": {
+                "Post-test": selectedTestIndex === 1,
+                "Pre-test": selectedTestIndex === 0,
+                "enabled": selectedTestIndex === 0 || selectedTestIndex === 1
+            },
+            // Without a new choice the stored reference is sent back unchanged, never an empty one.
+            "template": templatePicked && templateName !== "" ? templateName : storedTemplate()
+        }
+        loadedFields = JSON.stringify([testKeys, testValues])
+        AppInterface.settings.notesSettings = { "settings": settings }
+        AppInterface.analysis.setNotesSettings({ "testInfo": { "settings": settings } })
     }
 
     Component.onCompleted: {
         AppInterface.analysis.refreshNotesSettings()
         AppInterface.analysis.refreshNotesList()
-        if (_pageDataOriginal && _pageDataOriginal.settings && _pageDataOriginal.settings.testInfoType === "Pre-Test Force Notes Entry")
-            selectedTestIndex = 0
-        else if (_pageDataOriginal && _pageDataOriginal.settings && _pageDataOriginal.settings.testInfoType === "Post-Test Force Notes Entry")
-            selectedTestIndex = 1
-        else if (_pageDataOriginal && _pageDataOriginal.settings && _pageDataOriginal.settings.testInfoType === "Optional Notes")
-            selectedTestIndex = 2
-        else
-            selectedTestIndex = 3
     }
 }

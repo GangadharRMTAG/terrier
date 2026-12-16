@@ -17,11 +17,19 @@ Page {
     /** @brief Settings as received from the middleware (bound by each settings page). */
     property var pageData
 
-    /** @brief Settings as currently edited on the page; saved when it differs from the original. */
+    /** @brief Settings as currently edited on the page, in the layout that is sent to the middleware. */
     property var currentPageData
 
-    /** @brief Deep copy of pageData taken when the page loaded (baseline for change detection). */
-    property var _pageDataOriginal
+    /** @brief Deep copy of pageData taken when the page loaded; initialises the controls. */
+    property var _pageDataOriginal: ({})
+    /**
+     * @brief editedData() as JSON right after loading or saving; empty until settings were received.
+     * @details Compared with the page's own values rather than with pageData, because the
+     * middleware sends some settings in a different layout than the one it accepts.
+     */
+    property string _savedState: ""
+    /** @c true once the page and its controls exist, so settings can be loaded into them. */
+    property bool _completed: false
     /** @brief Method id at load time; saving is refused if the method changed meanwhile. */
     property var _methodIdOriginal
     /** @brief Method family at load time (e.g. "alloyplus", "rohs", "soil"). */
@@ -30,32 +38,59 @@ Page {
     /** @brief Emitted after the original settings have been captured. */
     signal dataLoaded()
 
-    /** @brief Captures the method and a deep copy of pageData as the unchanged baseline. */
+    /**
+     * @brief Loads the controls from pageData and takes the result as the unchanged state.
+     * @details Without received settings the page stays "not loaded" and is never saved.
+     */
     function loadOriginal() {
+        settingsPage._savedState = ""
         settingsPage._methodIdOriginal = AppInterface.methodListVm.methodId
         settingsPage._methodFamily = AppInterface.methodListVm.methodFamily
         settingsPage._pageDataOriginal = JSON.parse(JSON.stringify(settingsPage.pageData || {}))
         dataLoaded()
+        if (hasReceivedData())
+            markUnchanged()
     }
 
-    Component.onCompleted: loadOriginal()
+    /**
+     * @brief Checks whether pageData holds any settings.
+     * @return @c true if settings were received.
+     */
+    function hasReceivedData() {
+        return !!(settingsPage.pageData && Object.keys(settingsPage.pageData).length)
+    }
+
+    /**
+     * @brief Returns the values to compare for changes; override if currentPageData is not enough.
+     * @return Any JSON-serialisable value.
+     */
+    function editedData() {
+        return settingsPage.currentPageData
+    }
+
+    /** @brief Takes the current values as the unchanged state. */
+    function markUnchanged() {
+        settingsPage._savedState = JSON.stringify(editedData()) || ""
+    }
+
+    Component.onCompleted: {
+        _completed = true
+        loadOriginal()
+    }
 
     onPageDataChanged: {
-        let hasData = !!(pageData && Object.keys(pageData).length)
-        let origHas = !!( _pageDataOriginal && Object.keys(_pageDataOriginal).length)
-        if (hasData && origHas)
+        // Keep the user's edits when newer settings arrive while the page is open.
+        if (!_completed || (hasReceivedData() && dirty()))
             return
         loadOriginal()
     }
 
     /**
-     * @brief Checks whether the edited settings differ from the original.
-     * @return @c true if currentPageData differs from _pageDataOriginal.
+     * @brief Checks whether the user changed anything since loading or the last save.
+     * @return @c true if there are unsaved changes; always @c false before settings were received.
      */
     function dirty() {
-        let origObj = settingsPage._pageDataOriginal
-        let newObj = settingsPage.currentPageData
-        return JSON.stringify(origObj) !== JSON.stringify(newObj)
+        return settingsPage._savedState !== "" && JSON.stringify(editedData()) !== settingsPage._savedState
     }
 
     /** @brief Saves the edited settings via doSave() if they changed and the method is unchanged. */
@@ -73,6 +108,7 @@ Page {
             return
         }
         doSave()
+        markUnchanged()
     }
 
     /** @brief Writes the edited settings to the middleware; must be overridden by each settings page. */

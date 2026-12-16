@@ -308,6 +308,8 @@ void AppInterface::connectToMiddleware(const QString &serverUrl)
 
     qCInfo(lcApp).noquote() << "Connection requested to" << url.toString();
     m_webSocketClient->disconnectFromServer();
+    // On the device the address is fixed and the middleware may start after this app.
+    m_webSocketClient->setRetryInitialConnection(isIMXBuild());
     m_webSocketClient->setServerUrl(input);
     m_webSocketClient->connectToServer();
 }
