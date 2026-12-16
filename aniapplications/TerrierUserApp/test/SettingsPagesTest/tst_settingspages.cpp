@@ -4,7 +4,8 @@
  * @details   Loads the real Main.qml, logs in to an in-process simulated device and opens
  *            and closes every settings page. Nothing may be written unless the user edited
  *            something, whether or not the device has answered yet; an edit must be written
- *            with all other values intact.
+ *            with all other values intact. Edits are also made with mouse and keyboard and left
+ *            with the header's back arrow, as a user does it.
  * @author    Gangadhar Thalange
  * @copyright Copyright (c) 2026 Wabtec Corporation. All rights reserved.
  */
@@ -15,6 +16,8 @@
 #include <QJsonObject>
 #include <QQmlApplicationEngine>
 #include <QQmlExpression>
+#include <QQuickItem>
+#include <QQuickWindow>
 #include <QSet>
 #include <QSignalSpy>
 #include <QTest>
@@ -175,12 +178,18 @@ private slots:
     void editIsSaved();
     void pickedUserFactorBecomesActive();
     void editedNotesFieldIsSaved();
+    void typedEditIsSavedOnBack_data();
+    void typedEditIsSavedOnBack();
+    void editIsSavedWhenLeftThroughMenu();
 
 private:
     QVariant evaluate(const QString &script);
     void settle();
     void openPage(const QString &actionId);
     void closePage();
+    void pressBack();
+    void click(QQuickItem *item);
+    QQuickItem *findItem(const QString &property, const QVariant &value);
     QString writtenText() const;
     static void addPageRows();
 
@@ -422,6 +431,114 @@ void SettingsPagesTest::editedNotesFieldIsSaved()
     QCOMPARE(fields.at(0).toObject().value("textValue").toString(), QStringLiteral("A long stored value"));
     QCOMPARE(fields.at(1).toObject().value("defaultFixedListValue").toString(), QStringLiteral("Day"));
     QCOMPARE(m_device.writes.at(1).commandId, 788);
+}
+
+/**
+ * @brief Returns the visible item of the current page whose property has the given value, or null.
+ */
+QQuickItem *SettingsPagesTest::findItem(const QString &property, const QVariant &value)
+{
+    auto *page = evaluate(QStringLiteral("pageManager.currentPage")).value<QQuickItem *>();
+    QList<QQuickItem *> pending{ page };
+    while (!pending.isEmpty()) {
+        QQuickItem *item = pending.takeFirst();
+        if (!item || !item->isVisible())
+            continue;
+        const QVariant actual = item->property(qPrintable(property));
+        if (actual.isValid() && actual.toString() == value.toString() && item->width() > 0)
+            return item;
+        pending += item->childItems();
+    }
+    return nullptr;
+}
+
+/**
+ * @brief Scrolls an item into view and clicks its middle.
+ */
+void SettingsPagesTest::click(QQuickItem *item)
+{
+    QVERIFY(item);
+    for (QQuickItem *parent = item->parentItem(); parent; parent = parent->parentItem()) {
+        if (!parent->inherits("QQuickFlickable"))
+            continue;
+        const qreal bottom = item->mapToItem(parent, QPointF(0, item->height())).y();
+        if (bottom > parent->height())
+            parent->setProperty("contentY", parent->property("contentY").toReal() + bottom - parent->height());
+    }
+    QTest::mouseClick(item->window(), Qt::LeftButton, Qt::NoModifier,
+                      item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint());
+}
+
+/**
+ * @brief Clicks the back arrow in the page header and waits until the page is closed.
+ */
+void SettingsPagesTest::pressBack()
+{
+    const QString name = evaluate(QStringLiteral("pageManager.currentPageName")).toString();
+    click(findItem(QStringLiteral("text"), evaluate(QStringLiteral("Styles.icons.lessthan"))));
+    QTRY_VERIFY(evaluate(QStringLiteral("pageManager.currentPageName")).toString() != name);
+    settle();
+}
+
+/**
+ * @brief One row per control type: the item to click, the text to type and the expected part of the command.
+ */
+void SettingsPagesTest::typedEditIsSavedOnBack_data()
+{
+    QTest::addColumn<QString>("actionId");
+    QTest::addColumn<QString>("property");
+    QTest::addColumn<QString>("value");
+    QTest::addColumn<QString>("typed");
+    QTest::addColumn<QString>("expected");
+
+    QTest::newRow("method display check box") << "MDSP" << "objectName" << "MethodDisplayPage.UncertaintyCheckbox" << ""
+        << R"(738 {"displaySigma":2,"hideChemistry":0,"showUncertainty":0})";
+    QTest::newRow("method display spinner") << "MDSP" << "text" << QString::fromUtf8("\u25B6") << ""
+        << R"(738 {"displaySigma":3,"hideChemistry":0,"showUncertainty":1})";
+    QTest::newRow("beam time") << "BEAM" << "text" << "10" << "25" << R"("max":25)";
+    QTest::newRow("repeat count") << "MUTT" << "text" << "4" << "7" << R"("count":7)";
+    QTest::newRow("export file name") << "EXPO" << "text" << "plant7" << "plant8" << R"("customFileName":"plant8")";
+    QTest::newRow("user factor") << "USEF" << "text" << "1.235" << "2.5" << R"("factor":2.5,"offset":0.5)";
+    QTest::newRow("notes field") << "TSTF" << "text" << "A long stored value" << "New" << R"("textValue":"New")";
+    QTest::newRow("pass/fail cut-off") << "GMCH" << "text" << "5" << "8" << R"("passFail":{"grade":"SS316","matchParams":{"cutOff":8)";
+}
+
+/**
+ * @brief An edit made with mouse and keyboard is written when the back arrow is clicked right after it.
+ */
+void SettingsPagesTest::typedEditIsSavedOnBack()
+{
+    QFETCH(QString, actionId);
+    QFETCH(QString, property);
+    QFETCH(QString, value);
+    QFETCH(QString, typed);
+    QFETCH(QString, expected);
+
+    openPage(actionId);
+    QQuickItem *item = findItem(property, value);
+    QVERIFY2(item, "control not found");
+    click(item);
+    if (!typed.isEmpty()) {
+        QQuickWindow *window = item->window();
+        QTRY_VERIFY(window->activeFocusItem() && window->activeFocusItem()->property("cursorPosition").isValid());
+        QVERIFY(QMetaObject::invokeMethod(window->activeFocusItem(), "selectAll"));
+        for (const QChar character : typed)
+            QTest::keyClick(window, character.toLatin1());
+    }
+    pressBack();
+    QVERIFY2(writtenText().contains(expected), qPrintable(writtenText()));
+}
+
+/**
+ * @brief An edit is also written when another page replaces the settings page without the back arrow.
+ */
+void SettingsPagesTest::editIsSavedWhenLeftThroughMenu()
+{
+    openPage(QStringLiteral("MDSP"));
+    evaluate(QStringLiteral("pageManager.currentPage.currentPageData.showUncertainty = 0"));
+    evaluate(QStringLiteral("pageManager.popAction()"));
+    settle();
+    QCOMPARE(writtenText(), QStringLiteral(R"(738 {"displaySigma":2,"hideChemistry":0,"showUncertainty":0})"));
 }
 
 QTEST_MAIN(SettingsPagesTest)

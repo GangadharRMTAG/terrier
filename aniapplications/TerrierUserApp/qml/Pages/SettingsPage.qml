@@ -93,8 +93,24 @@ Page {
         return settingsPage._savedState !== "" && JSON.stringify(editedData()) !== settingsPage._savedState
     }
 
-    /** @brief Saves the edited settings via doSave() if they changed and the method is unchanged. */
+    /**
+     * @brief Takes over the text of the field being edited.
+     * @details Fields store their text when they lose focus, which tapping the back arrow does
+     * not cause. Text still being composed on the virtual keyboard is committed as well.
+     */
+    function finishEditing() {
+        Qt.inputMethod.commit()
+        const item = settingsPage.Window.activeFocusItem
+        if (item && item.editingFinished !== undefined)
+            item.focus = false
+    }
+
+    /**
+     * @brief Saves the edited settings via doSave() if they changed and the method is unchanged.
+     * @details PageManager calls it whenever the page is left; calling it again writes nothing.
+     */
     function saveChanges() {
+        finishEditing()
         if (AppInterface.methodListVm.methodId.length === 0) {
             console.error("Settings not saved: no analysis method is selected")
             return

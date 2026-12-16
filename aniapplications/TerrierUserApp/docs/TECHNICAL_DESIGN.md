@@ -310,8 +310,9 @@ next successful login.
 3. `AppInterface::wireLegacySignals()` copies the value into `SettingsManager`,
    whose property the page is bound to as `pageData`.
 4. The page fills its controls and remembers their values as the unchanged state.
-5. When the page is closed, `saveChanges()` calls the page's `doSave()` only if
-   something was edited. `doSave()` updates the cache and sends the write command.
+5. Whenever the page is left, by its header buttons or otherwise, `PageManager`
+   calls `saveChanges()`. It first takes over the text of the field being edited and
+   then calls the page's `doSave()`, only if something was edited. `doSave()` updates the cache and sends the write command.
 
 ### Rules of the `SettingsPage` base
 
