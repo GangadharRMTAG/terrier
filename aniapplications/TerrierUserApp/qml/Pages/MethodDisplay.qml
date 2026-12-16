@@ -519,7 +519,8 @@ SettingsPage {
         property int minimum: 1
         /** @brief Largest allowed value. */
         property int maximum: 3
-        width: contentColumn.width
+        // Leaves the same margin on both sides; otherwise the scroll bar covers the right arrow.
+        width: contentColumn.width - 2 * Styles.theme.scaleWidth(20)
         height: Styles.theme.scaleHeight(44)
         AppText {
             anchors {left: parent.left; verticalCenter: parent.verticalCenter}

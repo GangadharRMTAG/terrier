@@ -170,9 +170,6 @@ SettingsPage{
         AppInterface.analysis.setGradeMatchSettings(currentPageData)
     }
 
-    // Also saves when the page is left without its header buttons (e.g. through the menu).
-    Component.onDestruction: saveChanges()
-
     Column {
         id: mainColumn
         anchors.fill: parent
