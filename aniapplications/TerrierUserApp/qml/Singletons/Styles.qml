@@ -66,6 +66,8 @@ Item {
     component ThemeTokens: QtObject {
         /** @brief Colour tokens updated together with the theme by changeMode(). */
         required property ColorTokens colors
+        /** @brief Figma design tokens; changeMode() switches their light/dark values too. */
+        required property DesignTokens designTokens
         /** @brief Design reference width (appWidth). */
         required property int referenceWidth
         /** @brief Design reference height (appHeight). */
@@ -101,6 +103,9 @@ Item {
          * @param darkMode @c true for the dark theme, @c false for the light theme.
          */
         function changeMode(darkMode: bool) {
+
+            // Figma design tokens (bound to the mode, nothing else to update)
+            designTokens.dark = darkMode
 
             // Theme
             pageBackground = darkMode ? "#0F1010" : "#F7F9F9"
@@ -371,7 +376,14 @@ Item {
         family: notoSansFont.name
         familyCondensed: notoSansFont.name
         colors: styles.color
+        designTokens: styles.tokens
     }
+    /**
+     * @brief Design tokens generated from the Terrier UI Figma file (qml/Tokens/DesignTokens.qml).
+     * @details Preferred for new and migrated UI, e.g. @c Styles.tokens.contentBase or
+     * @c Styles.tokens.spacingMd. Regenerate with script/generate_tokens.py; never edit by hand.
+     */
+    readonly property DesignTokens tokens: DesignTokens {}
     /** @brief Named colours. */
     readonly property ColorTokens color: ColorTokens {}
     /** @brief Standard element heights. */
